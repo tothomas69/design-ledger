@@ -1,0 +1,31 @@
+{% extends "base.html" %} {% block title %}Admin &middot; DesignLedger{% endblock %} {% block
+subtitle %}Review and manage saved submissions.{% endblock %} {% block content %}
+
+<div class="meta-block">
+	<div class="meta-block-title">Submissions</div>
+	<div style="margin-bottom: 14px">
+		{% if include_archived %}
+		<a href="/admin" class="btn">Hide archived</a>
+		{% else %}
+		<a href="/admin?include_archived=true" class="btn">Show archived</a>
+		{% endif %}
+	</div>
+
+	{% if rows %} {% for row in rows %}
+	<div class="submission-row">
+		<span class="name">{{ row.feature_name }}</span>
+		<span
+			class="status-pill chip-{{ row.status_value }}"
+			style="color: white; background: var(--chip-color)"
+			>{{ row.status_label }}</span
+		>
+		<span class="priority-pill">{{ row.priority_label }}</span>
+		<span style="color: var(--gray-400); font-size: 12px">{{ row.submitted_by }}</span>
+		<a href="/admin/{{ row.id }}" class="btn">Open</a>
+	</div>
+	{% endfor %} {% else %}
+	<div class="empty-note">No submissions yet. Create one on the Intake page.</div>
+	{% endif %}
+</div>
+
+{% endblock %}

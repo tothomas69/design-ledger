@@ -1,0 +1,52 @@
+{% extends "base.html" %} {% block title %}Intake &middot; DesignLedger{% endblock %} {% block
+content %}
+
+<div class="meta-block">
+	<div class="meta-block-title">Start a new feature request</div>
+	<form method="post" action="/intake/create">
+		<div class="field-row">
+			<div class="field" style="flex: 2">
+				<label>Feature name</label>
+				<input
+					type="text"
+					name="feature_name"
+					required
+					placeholder="Short, specific, action-oriented"
+				/>
+			</div>
+			<div class="field">
+				<label>Submitted by</label>
+				<input type="text" name="submitted_by" placeholder="Name &middot; Role" />
+			</div>
+		</div>
+		<div class="field-row">
+			<div class="field">
+				<label>Profile</label>
+				<select name="profile_id">
+					<option value="">(none &mdash; required sections only)</option>
+					{% for profile in profiles %}
+					<option value="{{ profile.id }}">{{ profile.name }}</option>
+					{% endfor %}
+				</select>
+			</div>
+			<div class="field" style="display: flex; align-items: flex-end; flex: 0">
+				<button type="submit" class="btn btn-primary">Create</button>
+			</div>
+		</div>
+	</form>
+</div>
+
+<div class="meta-block">
+	<div class="meta-block-title">Resume a submission</div>
+	{% if submissions %} {% for submission in submissions %}
+	<div class="submission-row">
+		<span class="name">{{ submission.feature_name }}</span>
+		<span class="status-pill">{{ submission.status.value.replace('_', ' ').title() }}</span>
+		<a href="/intake/{{ submission.id }}" class="btn">Open</a>
+	</div>
+	{% endfor %} {% else %}
+	<div class="empty-note">No submissions yet. Create one above.</div>
+	{% endif %}
+</div>
+
+{% endblock %}

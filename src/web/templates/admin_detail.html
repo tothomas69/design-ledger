@@ -1,0 +1,44 @@
+{% extends "base.html" %} {% block title %}{{ submission.feature_name }} &middot; Admin{% endblock
+%} {% block subtitle %}{{ submission.feature_name }}{% endblock %} {% block content %}
+
+<div style="margin-bottom: 20px; display: flex; gap: 8px">
+	<a href="/admin" class="btn">&larr; All submissions</a>
+	<a href="/intake/{{ submission.id }}" class="btn">Edit answers</a>
+	{% if submission.status.value != 'archived' %}
+	<form method="post" action="/admin/{{ submission.id }}/archive" style="display: inline">
+		<button type="submit" class="btn">Archive</button>
+	</form>
+	{% endif %}
+</div>
+
+{% for group in groups %}
+<div class="section-group">
+	<div class="group-header">
+		<span class="group-title">{{ group.letter }} &middot; {{ group.title }}</span>
+		<span class="group-completion"
+			>{{ group.percent }}% &middot; {{ group.answered }}/{{ group.included }}</span
+		>
+	</div>
+	{% if group.sections %} {% for section in group.sections %}
+	<div class="section-card">
+		<div class="section-header">
+			<span class="section-number">{{ section.code }}</span>
+			<span class="section-name">{{ section.name }}</span>
+		</div>
+		<div class="section-body">
+			{% if section.answer_text %}
+			<div style="font-size: 13px; color: var(--gray-700); white-space: pre-wrap">
+				{{ section.answer_text }}
+			</div>
+			{% else %}
+			<div style="font-size: 13px; color: var(--gray-400); font-style: italic">
+				Not yet answered.
+			</div>
+			{% endif %}
+		</div>
+	</div>
+	{% endfor %} {% else %}
+	<div class="empty-note">No included sections in this group.</div>
+	{% endif %}
+</div>
+{% endfor %} {% endblock %}

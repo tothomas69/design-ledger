@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>{% block title %}DesignLedger{% endblock %}</title>
+		<link
+			href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+			rel="stylesheet"
+		/>
+		<link rel="stylesheet" href="/static/app.css" />
+		<script src="https://unpkg.com/htmx.org@2.0.3"></script>
+	</head>
+	<body>
+		<div class="page-header">
+			<div class="header-eyebrow">Architecture &rarr; Product</div>
+			<div class="header-title">DesignLedger</div>
+			<div class="header-subtitle">
+				{% block subtitle %}A structured workspace for feature designs, architectural
+				decisions, and technical rationale.{% endblock %}
+			</div>
+		</div>
+
+		<nav class="topnav">
+			<a href="/intake" class="{% if active == 'intake' %}active{% endif %}">Intake</a>
+			<a href="/admin" class="{% if active == 'admin' %}active{% endif %}">Admin</a>
+			<a href="/profiles" class="{% if active == 'profiles' %}active{% endif %}">Profiles</a>
+		</nav>
+
+		<div class="content">{% block content %}{% endblock %}</div>
+	</body>
+</html>

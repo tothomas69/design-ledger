@@ -33,6 +33,9 @@ Do NOT include:
 
 - `src/core/` — framework-agnostic domain package. Must not import any UI
   framework. Everything else depends on this; it depends on nothing in the UI.
+- `src/web/` — FastAPI + Jinja2 + HTMX web layer. `main.py` is the ASGI app;
+  `routes/` holds the route modules; `templates/` and `static/` carry the
+  navy/teal design lifted from the original intake template.
 - `alembic/` — database migrations. `env.py` reads DATABASE_URL from the
   environment and targets `models.Base.metadata`. Versions live in
   `alembic/versions/`.
@@ -85,27 +88,55 @@ Session and stays ignorant of how it was made.
 Three tables plus the declarative `Base` that Alembic targets.
 
 - `Submission` — queryable metadata (feature_name, submitted_by, version,
-  status, priority, profile_id FK, UTC created/updated). UUID primary key.
+  status, priority, governance_flags, profile_id FK, UTC created/updated).
+  UUID primary key. `governance_flags` is a JSON array of GovernanceFlag values.
 - `SectionAnswer` — one row per (submission, section_code), unique-constrained;
   carries `is_included` (bool) and `answer_text`. `section_code` is a plain
   string, validated in the app layer against the in-code schema — not a DB
   foreign key, because section definitions live in code.
 - `Profile` — reusable preset; `included_section_codes` stored as a JSON array
   of code strings. Seeds a new submission's included sections.
-- Enums: `SubmissionStatus` (draft, in_review, submitted, approved, archived)
-  and `Priority` (critical, high, medium, low), stored as portable string
-  values (`native_enum=False`) so they behave identically on SQLite and
-  Postgres.
+- Enums: `SubmissionStatus` (draft, in_review, submitted, approved, archived),
+  `Priority` (critical, high, medium, low), and `GovernanceFlag` (aigb,
+  architecture_review_board, security_review, legal_compliance,
+  external_regulatory, none_required). Status and priority are stored as
+  portable string values (`native_enum=False`); governance flags as JSON.
+
+### Web layer (`src/web/`)
+
+FastAPI app serving server-rendered Jinja2 templates with HTMX for inline
+updates. Routes call `core.repository` and never touch the DB directly; the
+`get_session` dependency (`deps.py`) yields a request-scoped session.
+
+- `routes/intake.py` — create a submission; render the grouped editor; HTMX
+  endpoints for save-answer, toggle-inclusion, status/priority/governance chips,
+  and metadata save.
+- `routes/admin.py` — list submissions, detail view, archive.
+- `routes/profiles.py` — list and create inclusion profiles.
 
 ## API Endpoints
 
-_None yet. The application is pre-UI; the schema module is pure domain code._
+Server-rendered HTML routes (not a JSON API):
+
+- `GET /intake` — create form + resume list.
+- `POST /intake/create` — create a submission, redirect to its editor.
+- `GET /intake/{id}` — the grouped editor.
+- `POST /intake/{id}/answer/{code}` — save an answer (HTMX, returns a fragment).
+- `POST /intake/{id}/include/{code}` — toggle inclusion (HTMX, re-renders editor).
+- `POST /intake/{id}/status/{value}` · `/priority/{value}` · `/govflag/{value}`
+  — chip toggles (HTMX, re-render the meta block).
+- `POST /intake/{id}/metadata` — save submitted-by and version.
+- `GET /admin` · `GET /admin/{id}` · `POST /admin/{id}/archive`.
+- `GET /profiles` · `POST /profiles/create`.
 
 ## Architecture Decisions
 
 - **Layered, UI-agnostic core.** The domain lives in `src/core` and never
-  imports Streamlit/FastAPI. This preserves a swap-out seam so the front-end can
-  change without touching domain logic, schema, or report rendering.
+  imports the web framework. This preserves a swap-out seam so the front-end can
+  change without touching domain logic, schema, or report rendering. The UI was
+  initially built on Streamlit, then replaced with FastAPI + Jinja2 + HTMX to
+  match the original intake template's design exactly; the core layer was
+  untouched by that pivot, which is the payoff of the seam.
 - **Template structure in code, content editable at runtime.** The set of
   sections and their grouping is a stable contract encoded in `schema.py` (fails
   at import if malformed). The guidance strings (purpose/example/rubric) defined

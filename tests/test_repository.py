@@ -9,7 +9,7 @@ priority / archive operations.
 import pytest
 
 from src.core import repository, schema
-from src.core.models import Priority, SubmissionStatus
+from src.core.models import GovernanceFlag, Priority, SubmissionStatus
 
 
 def test_create_submission_seeds_every_section(db_session):
@@ -235,3 +235,52 @@ def test_set_inclusion_creates_row_when_missing(db_session):
 
 	refreshed = repository.get_answers(db_session, submission.id)
 	assert refreshed["B1"].is_included is True
+
+
+def test_set_governance_flags_persists_and_validates(db_session):
+	"""Governance flags are stored, and an invalid flag is rejected."""
+	submission = repository.create_submission(db_session, "Feature")
+	db_session.commit()
+
+	repository.set_governance_flags(
+		db_session,
+		submission.id,
+		[GovernanceFlag.AIGB.value, GovernanceFlag.SECURITY_REVIEW.value],
+	)
+	db_session.commit()
+
+	refreshed = repository.get_submission(db_session, submission.id)
+	assert GovernanceFlag.AIGB.value in refreshed.governance_flags
+	assert GovernanceFlag.SECURITY_REVIEW.value in refreshed.governance_flags
+
+	with pytest.raises(ValueError):
+		repository.set_governance_flags(db_session, submission.id, ["not_a_flag"])
+
+
+def test_set_governance_flags_raises_for_missing_submission(db_session):
+	"""Setting flags on an unknown submission raises KeyError."""
+	import uuid
+
+	with pytest.raises(KeyError):
+		repository.set_governance_flags(db_session, uuid.uuid4(), [])
+
+
+def test_update_metadata_persists(db_session):
+	"""submitted_by and version are updated together."""
+	submission = repository.create_submission(db_session, "Feature")
+	db_session.commit()
+
+	repository.update_metadata(db_session, submission.id, "Tom · Architect", "2.1")
+	db_session.commit()
+
+	refreshed = repository.get_submission(db_session, submission.id)
+	assert refreshed.submitted_by == "Tom · Architect"
+	assert refreshed.version == "2.1"
+
+
+def test_update_metadata_raises_for_missing_submission(db_session):
+	"""update_metadata raises KeyError for an unknown submission."""
+	import uuid
+
+	with pytest.raises(KeyError):
+		repository.update_metadata(db_session, uuid.uuid4(), "x", "1.0")

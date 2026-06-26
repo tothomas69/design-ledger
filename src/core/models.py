@@ -92,6 +92,32 @@ class Priority(str, Enum):
 	LOW = "low"
 
 
+class GovernanceFlag(str, Enum):
+	"""Formal review bodies a submission may flag as triggered.
+
+	Stored as a JSON list of these values on the submission. A feature can
+	trigger several at once (e.g. AIGB and Security Review), so this is a
+	multi-select rather than a single value.
+	"""
+
+	AIGB = "aigb"
+	ARCHITECTURE_REVIEW_BOARD = "architecture_review_board"
+	SECURITY_REVIEW = "security_review"
+	LEGAL_COMPLIANCE = "legal_compliance"
+	EXTERNAL_REGULATORY = "external_regulatory"
+	NONE_REQUIRED = "none_required"
+
+
+GOVERNANCE_FLAG_LABELS: dict[GovernanceFlag, str] = {
+	GovernanceFlag.AIGB: "AIGB / AI Governance",
+	GovernanceFlag.ARCHITECTURE_REVIEW_BOARD: "Architecture Review Board",
+	GovernanceFlag.SECURITY_REVIEW: "Security Review",
+	GovernanceFlag.LEGAL_COMPLIANCE: "Legal / Compliance",
+	GovernanceFlag.EXTERNAL_REGULATORY: "External Regulatory",
+	GovernanceFlag.NONE_REQUIRED: "None Required",
+}
+
+
 class Profile(Base):
 	"""A reusable preset of which sections are included by default.
 
@@ -136,6 +162,7 @@ class Submission(Base):
 	priority: Mapped[Priority | None] = mapped_column(
 		SQLEnum(Priority, native_enum=False, length=20), nullable=True
 	)
+	governance_flags: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
 	profile_id: Mapped[uuid.UUID | None] = mapped_column(
 		Uuid, ForeignKey("profiles.id"), nullable=True
 	)

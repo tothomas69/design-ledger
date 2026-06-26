@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from src.core import schema
 from src.core.models import (
+	GovernanceFlag,
 	Priority,
 	Profile,
 	SectionAnswer,
@@ -344,6 +345,66 @@ def set_priority(
 	if submission is None:
 		raise KeyError(f"No submission with id {submission_id}")
 	submission.priority = priority
+	session.flush()
+	return submission
+
+
+def set_governance_flags(
+	session: Session,
+	submission_id: uuid.UUID,
+	flags: list[str],
+) -> Submission:
+	"""Set a submission's governance review flags.
+
+	Validates each flag against the GovernanceFlag enum so an unknown flag
+	cannot be stored.
+
+	Args:
+		session:       The active session. The caller commits.
+		submission_id: The submission's UUID.
+		flags:         The flag values to store.
+
+	Returns:
+		The updated submission.
+
+	Raises:
+		KeyError:   If the submission does not exist.
+		ValueError: If any flag is not a valid GovernanceFlag value.
+	"""
+	submission = session.get(Submission, submission_id)
+	if submission is None:
+		raise KeyError(f"No submission with id {submission_id}")
+	validated = [GovernanceFlag(flag).value for flag in flags]
+	submission.governance_flags = validated
+	session.flush()
+	return submission
+
+
+def update_metadata(
+	session: Session,
+	submission_id: uuid.UUID,
+	submitted_by: str,
+	version: str,
+) -> Submission:
+	"""Update a submission's submitted-by and version fields.
+
+	Args:
+		session:       The active session. The caller commits.
+		submission_id: The submission's UUID.
+		submitted_by:  The author string.
+		version:       The version string.
+
+	Returns:
+		The updated submission.
+
+	Raises:
+		KeyError: If the submission does not exist.
+	"""
+	submission = session.get(Submission, submission_id)
+	if submission is None:
+		raise KeyError(f"No submission with id {submission_id}")
+	submission.submitted_by = submitted_by
+	submission.version = version
 	session.flush()
 	return submission
 

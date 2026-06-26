@@ -12,6 +12,10 @@ dependencies = [
     "sqlalchemy",
     "alembic",
     "psycopg2-binary",
+    "fastapi",
+    "uvicorn[standard]",
+    "jinja2",
+    "python-multipart",
 ]
 
 [tool.ruff]
@@ -31,6 +35,17 @@ select = ["E", "F", "I", "W"]
 #   E501 — line too long (we trust developers on long strings/comments)
 #   E303 — too many blank lines (occasionally useful for readability)
 ignore = ["E501", "E303", "W191", "E101"]
+
+[tool.coverage.run]
+# The web layer is validated by running the app and by route tests, not by
+# unit-testing template rendering. Templates and the ASGI entry point are
+# omitted; route handlers and core logic stay measured.
+omit = [
+    "src/web/templates/*",
+    "src/web/main.py",
+    "src/web/deps.py",
+    "alembic/*",
+]
 
 [tool.pytest.ini_options]
 # Discover all tests/ directories recursively

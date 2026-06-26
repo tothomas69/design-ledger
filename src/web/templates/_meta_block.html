@@ -1,0 +1,93 @@
+<div class="meta-block" id="meta-block">
+	<div class="meta-block-title">Document Metadata</div>
+
+	<form method="post" action="/intake/{{ submission.id }}/metadata">
+		<div class="field-row">
+			<div class="field" style="flex: 2">
+				<label>Feature Name</label>
+				<input
+					type="text"
+					value="{{ submission.feature_name }}"
+					disabled
+					style="background: var(--gray-100); color: var(--gray-500)"
+				/>
+			</div>
+			<div class="field">
+				<label>Submitted By</label>
+				<input
+					type="text"
+					name="submitted_by"
+					value="{{ submission.submitted_by }}"
+					placeholder="Name &middot; Role"
+				/>
+			</div>
+		</div>
+		<div class="field-row">
+			<div class="field">
+				<label>Date Submitted</label>
+				<input
+					type="text"
+					value="{{ created_date }}"
+					disabled
+					style="background: var(--gray-100); color: var(--gray-500)"
+				/>
+			</div>
+			<div class="field">
+				<label>Version</label>
+				<input type="text" name="version" value="{{ submission.version }}" />
+			</div>
+			<div class="field" style="display: flex; align-items: flex-end; flex: 0">
+				<button type="submit" class="btn">Save metadata</button>
+			</div>
+		</div>
+	</form>
+
+	<div class="chip-block" style="margin-top: 14px">
+		<div class="chip-row">
+			<span class="chip-group-label">Status</span>
+			{% for status in statuses %}
+			<span
+				class="chip chip-{{ status.value }} {% if status == submission.status %}active{% endif %}"
+				hx-post="/intake/{{ submission.id }}/status/{{ status.value }}"
+				hx-target="#meta-block"
+				hx-swap="outerHTML"
+			>
+				{{ status.value.replace('_', ' ').title() }}
+			</span>
+			{% endfor %}
+		</div>
+	</div>
+
+	<div class="chip-block">
+		<div class="chip-row">
+			<span class="chip-group-label">Priority</span>
+			{% for priority in priorities %} {% set pval = priority.value if priority else 'none' %}
+			<span
+				class="chip {% if priority %}chip-{{ priority.value }}{% endif %} {% if priority == submission.priority %}active{% endif %}"
+				hx-post="/intake/{{ submission.id }}/priority/{{ pval }}"
+				hx-target="#meta-block"
+				hx-swap="outerHTML"
+			>
+				{{ priority.value.title() if priority else '(none)' }}
+			</span>
+			{% endfor %}
+		</div>
+	</div>
+
+	<div class="chip-block">
+		<div class="chip-row">
+			<span class="chip-group-label">Governance Review Flags</span>
+			{% for flag in governance_flags %}
+			<span
+				class="chip {% if flag.active %}active{% endif %}"
+				style="{% if flag.active %}--chip-color:var(--navy);{% endif %}"
+				hx-post="/intake/{{ submission.id }}/govflag/{{ flag.value }}"
+				hx-target="#meta-block"
+				hx-swap="outerHTML"
+			>
+				{{ flag.label }}
+			</span>
+			{% endfor %}
+		</div>
+	</div>
+</div>
