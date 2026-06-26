@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: design-ledger-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-designledger}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-designledger}
+      POSTGRES_DB: ${POSTGRES_DB:-designledger}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - design-ledger-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-designledger}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  design-ledger-pgdata:

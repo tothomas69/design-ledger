@@ -1,0 +1,140 @@
+# As-Built Project Guide
+
+> This document serves two purposes:
+>
+> 1. **Discovery** - find what exists before building something new
+> 2. **Architecture** - document how systems are built and why
+>
+> Update this file with every commit. Keep it minimal and scannable.
+
+---
+
+## How to Maintain This Document
+
+Before committing, ask: did I add, remove, or move any systems, components, or endpoints?
+If yes - update the relevant section below before committing.
+
+Include:
+
+- Folder-level structure (not individual files)
+- Major systems with their entry points and key functions
+- API endpoints with input shape and purpose
+- Architecture decisions and why they were made
+
+Do NOT include:
+
+- Individual file listings (LSP handles this)
+- Implementation details (read the code)
+- Generic framework conventions (project-specific only)
+
+---
+
+## Directory Structure
+
+- `src/core/` — framework-agnostic domain package. Must not import any UI
+  framework. Everything else depends on this; it depends on nothing in the UI.
+- `alembic/` — database migrations. `env.py` reads DATABASE_URL from the
+  environment and targets `models.Base.metadata`. Versions live in
+  `alembic/versions/`.
+- `tests/` — pytest suite, mirrors the modules under `src/`.
+- `docs/` — PRD and this as-built guide.
+- `docker-compose.yml` — local Postgres 16 for development. `.env.example`
+  documents the connection variables; the real `.env` is gitignored.
+
+## Systems
+
+### Template schema (`src/core/schema.py`)
+
+The single source of truth for the _structure_ of an architecture
+feature-request. Defines the groups, the sections within them, each section's
+requirement level, and the seed guidance content (purpose, example, rubric).
+
+Key types and functions:
+
+- `Group` — enum of the eight top-level groups (A-H). Values are the single
+  letter used in section codes and as the stable DB key.
+- `Requirement` — enum: REQUIRED, CONDITIONAL, OPTIONAL.
+- `Section` — frozen pydantic model for one question. Validates that its code
+  starts with its group's letter.
+- `SECTIONS` — ordered tuple of all sections (33 total).
+- `SECTIONS_BY_CODE` — O(1) lookup index.
+- `get_section(code)` — fetch one definition, raises KeyError if unknown.
+- `sections_in_group(group)` — sections for a group, in order.
+- `required_section_codes()` — codes of REQUIRED sections, used to seed a new
+  submission's included set.
+
+Group H (Agentic AI) carries deliberately stricter rubrics: autonomy level,
+tool/action surface, prompt-injection and input trust, human oversight, failure
+containment, and evaluation. It is the group the future AI/Agentic profile
+switches on.
+
+### Database layer (`src/core/db.py`)
+
+The only module that knows connection mechanics. Everything else takes a
+Session and stays ignorant of how it was made.
+
+- `get_database_url()` — reads DATABASE_URL from the environment; raises if
+  unset (fails loudly rather than guessing a target).
+- `build_engine(url)` — constructs an engine; adds the SQLite cross-thread
+  argument when the URL is SQLite, so the same code serves Postgres (dev/prod)
+  and in-memory SQLite (tests).
+- `build_session_factory(engine)` — returns a sessionmaker.
+
+### ORM models (`src/core/models.py`)
+
+Three tables plus the declarative `Base` that Alembic targets.
+
+- `Submission` — queryable metadata (feature_name, submitted_by, version,
+  status, priority, profile_id FK, UTC created/updated). UUID primary key.
+- `SectionAnswer` — one row per (submission, section_code), unique-constrained;
+  carries `is_included` (bool) and `answer_text`. `section_code` is a plain
+  string, validated in the app layer against the in-code schema — not a DB
+  foreign key, because section definitions live in code.
+- `Profile` — reusable preset; `included_section_codes` stored as a JSON array
+  of code strings. Seeds a new submission's included sections.
+- Enums: `SubmissionStatus` (draft, in_review, submitted, approved, archived)
+  and `Priority` (critical, high, medium, low), stored as portable string
+  values (`native_enum=False`) so they behave identically on SQLite and
+  Postgres.
+
+## API Endpoints
+
+_None yet. The application is pre-UI; the schema module is pure domain code._
+
+## Architecture Decisions
+
+- **Layered, UI-agnostic core.** The domain lives in `src/core` and never
+  imports Streamlit/FastAPI. This preserves a swap-out seam so the front-end can
+  change without touching domain logic, schema, or report rendering.
+- **Template structure in code, content editable at runtime.** The set of
+  sections and their grouping is a stable contract encoded in `schema.py` (fails
+  at import if malformed). The guidance strings (purpose/example/rubric) defined
+  there are seed defaults; an editable content store will override them later via
+  a provider interface.
+- **Frozen, self-validating schema models.** Sections are immutable pydantic
+  models; duplicate codes and group/code mismatches raise at import rather than
+  surfacing as subtle runtime bugs.
+- **Three-state inclusion.** An answer is excluded, included-but-empty, or
+  included-and-answered. Percent-complete is answered / included, not
+  answered / total, so excluded questions do not count against a submission.
+- **Section codes are not a DB foreign key.** Definitions are a versioned
+  in-code contract, so `section_answers.section_code` is a validated string.
+  This is a deliberate seam.
+- **UUID primary keys.** Production-shaped: safe to merge across instances,
+  does not leak row counts, fine to expose in URLs/reports.
+- **One DATABASE_URL, one source of truth.** Both the app and Alembic read the
+  connection string from the environment. `alembic.ini`'s `sqlalchemy.url` is
+  intentionally blank; `env.py` resolves the URL via `get_database_url()` and
+  loads `.env` for CLI convenience.
+- **Tests use SQLite, migrations validated on Postgres.** Unit tests build an
+  in-memory SQLite schema directly via `Base.metadata.create_all()` for speed
+  and isolation, bypassing Alembic. The migrations themselves are validated
+  against the real Postgres container, which is the coverage for that path.
+
+## Validation and Error Handling Standards
+
+- Schema integrity is enforced at import time: section codes must be unique and
+  must begin with their group's letter; every section must carry a non-empty
+  purpose, example, and rubric.
+- Helper lookups raise `KeyError` on unknown codes rather than returning None,
+  so callers fail loudly instead of propagating a silent miss.
