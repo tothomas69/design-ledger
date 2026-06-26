@@ -75,12 +75,14 @@
 	</div>
 
 	<div class="chip-block">
+		<div class="chip-group-label" style="display: block; margin-bottom: 8px">
+			Governance Review Flags
+		</div>
 		<div class="chip-row">
-			<span class="chip-group-label">Governance Review Flags</span>
 			{% for flag in governance_flags %}
 			<span
 				class="chip {% if flag.active %}active{% endif %}"
-				style="{% if flag.active %}--chip-color:var(--navy);{% endif %}"
+				style="{% if flag.active %}--chip-color:#64748b;{% endif %}"
 				hx-post="/intake/{{ submission.id }}/govflag/{{ flag.value }}"
 				hx-target="#meta-block"
 				hx-swap="outerHTML"

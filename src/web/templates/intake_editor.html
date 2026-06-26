@@ -1,73 +1,100 @@
 {% extends "base.html" %} {% block title %}{{ submission.feature_name }} &middot; DesignLedger{%
-endblock %} {% block subtitle %}{{ submission.feature_name }}{% endblock %} {% block content %}
+endblock %} {% block subtitle %}{{ submission.feature_name }}{% endblock %} {% block bookmarks %} {%
+set bookmark_labels = {'A': 'Feature', 'B': 'Architecture', 'C': 'Non-Functional', 'D':
+'Operations', 'E': 'Resource', 'F': 'Success', 'G': 'Governance', 'H': 'Agentic AI'} %}
+<nav class="bookmark-bar">
+	{% for group in groups %}
+	<a class="bookmark" href="#group-{{ group.letter }}" onclick="openGroup('{{ group.letter }}')">
+		<span class="bookmark-badge" style="background:{{ group.accent }};"
+			>{{ group.letter }}</span
+		>
+		<span class="bookmark-name">{{ bookmark_labels.get(group.letter, group.title) }}</span>
+	</a>
+	{% endfor %}
+</nav>
+{% endblock %} {% block content %}
 
 <div style="margin-bottom: 20px">
 	<a href="/intake" class="btn">&larr; All submissions</a>
 </div>
 
 {% include "_meta_block.html" %} {% for group in groups %}
-<div class="section-group">
-	<div class="group-header">
+<details class="section-group" id="group-{{ group.letter }}" open>
+	<summary class="group-header">
+		<span class="group-caret">&rsaquo;</span>
 		<span class="group-badge" style="background:{{ group.accent }};">{{ group.letter }}</span>
 		<span class="group-title">{{ group.title }}</span>
 		<span class="group-desc">{{ group.desc }}</span>
 		<span class="group-completion"
 			>{{ group.percent }}% &middot; {{ group.answered }}/{{ group.included }}</span
 		>
-	</div>
+	</summary>
 
-	{% for section in group.sections %}
-	<div class="section-card {% if not section.is_included %}excluded{% endif %}">
-		<div class="section-header">
-			<span class="section-number">{{ section.code }}</span>
-			<span class="section-name">{{ section.name }}</span>
-			<span class="required-badge {{ section.requirement_class }}"
-				>{{ section.requirement_label }}</span
-			>
-			<label class="toggle-label">
-				<input
-					type="checkbox"
-					{%
-					if
-					section.is_included
-					%}checked{%
-					endif
-					%}
-					name="included"
-					hx-post="/intake/{{ submission.id }}/include/{{ section.code }}"
-					hx-trigger="change"
-					hx-target="body"
-					hx-swap="innerHTML"
-					hx-vals='js:{included: event.target.checked ? "on" : "off"}'
-				/>
-				included
-			</label>
-		</div>
-		{% if section.is_included %}
-		<div class="section-body">
-			<div class="purpose-box">
-				<span class="purpose-label">Purpose</span>
-				<span class="purpose-text">{{ section.purpose }}</span>
+	<div class="group-body">
+		{% for section in group.sections %}
+		<div class="section-card {% if not section.is_included %}excluded{% endif %}">
+			<div class="section-header">
+				<span class="section-number">{{ section.code }}</span>
+				<span class="section-name">{{ section.name }}</span>
+				<span class="required-badge {{ section.requirement_class }}"
+					>{{ section.requirement_label }}</span
+				>
+				<label class="toggle-label">
+					<input
+						type="checkbox"
+						{%
+						if
+						section.is_included
+						%}checked{%
+						endif
+						%}
+						name="included"
+						hx-post="/intake/{{ submission.id }}/include/{{ section.code }}"
+						hx-trigger="change"
+						hx-target="body"
+						hx-swap="innerHTML"
+						hx-vals='js:{included: event.target.checked ? "on" : "off"}'
+					/>
+					included
+				</label>
 			</div>
-			<details class="example-box">
-				<summary>Show example</summary>
-				<div class="example-text">{{ section.example }}</div>
-			</details>
-			<textarea
-				class="answer"
-				name="answer_text"
-				placeholder="Your answer &mdash; saves when you click away"
-				hx-post="/intake/{{ submission.id }}/answer/{{ section.code }}"
-				hx-trigger="change"
-				hx-target="#hint-{{ section.code }}"
-				hx-swap="innerHTML"
-			>
+			{% if section.is_included %}
+			<div class="section-body">
+				<div class="purpose-box">
+					<span class="purpose-label">Purpose</span>
+					<span class="purpose-text">{{ section.purpose }}</span>
+				</div>
+				<details class="example-box">
+					<summary>Show example</summary>
+					<div class="example-text">{{ section.example }}</div>
+				</details>
+				<textarea
+					class="answer"
+					name="answer_text"
+					placeholder="Your answer &mdash; saves when you click away"
+					hx-post="/intake/{{ submission.id }}/answer/{{ section.code }}"
+					hx-trigger="change"
+					hx-target="#hint-{{ section.code }}"
+					hx-swap="innerHTML"
+				>
 {{ section.answer_text }}</textarea
-			>
-			<div class="save-hint" id="hint-{{ section.code }}"></div>
+				>
+				<div class="save-hint" id="hint-{{ section.code }}"></div>
+			</div>
+			{% endif %}
 		</div>
-		{% endif %}
+		{% endfor %}
 	</div>
-	{% endfor %}
-</div>
-{% endfor %} {% endblock %}
+</details>
+{% endfor %}
+
+<script>
+	function openGroup(letter) {
+		const el = document.getElementById("group-" + letter);
+		if (el) {
+			el.open = true;
+			el.scrollIntoView({ behavior: "smooth", block: "start" });
+		}
+	}
+</script>
+{% endblock %}

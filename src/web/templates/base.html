@@ -13,6 +13,13 @@
 	</head>
 	<body>
 		<div class="page-header">
+			<nav class="header-nav">
+				<a href="/intake" class="{% if active == 'intake' %}active{% endif %}">Intake</a>
+				<a href="/admin" class="{% if active == 'admin' %}active{% endif %}">Admin</a>
+				<a href="/profiles" class="{% if active == 'profiles' %}active{% endif %}"
+					>Profiles</a
+				>
+			</nav>
 			<div class="header-eyebrow">Architecture &rarr; Product</div>
 			<div class="header-title">DesignLedger</div>
 			<div class="header-subtitle">
@@ -21,11 +28,7 @@
 			</div>
 		</div>
 
-		<nav class="topnav">
-			<a href="/intake" class="{% if active == 'intake' %}active{% endif %}">Intake</a>
-			<a href="/admin" class="{% if active == 'admin' %}active{% endif %}">Admin</a>
-			<a href="/profiles" class="{% if active == 'profiles' %}active{% endif %}">Profiles</a>
-		</nav>
+		{% block bookmarks %}{% endblock %}
 
 		<div class="content">{% block content %}{% endblock %}</div>
 	</body>

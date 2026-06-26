@@ -106,6 +106,7 @@ class GovernanceFlag(str, Enum):
 	LEGAL_COMPLIANCE = "legal_compliance"
 	EXTERNAL_REGULATORY = "external_regulatory"
 	NONE_REQUIRED = "none_required"
+	OTHER = "other"
 
 
 GOVERNANCE_FLAG_LABELS: dict[GovernanceFlag, str] = {
@@ -115,6 +116,7 @@ GOVERNANCE_FLAG_LABELS: dict[GovernanceFlag, str] = {
 	GovernanceFlag.LEGAL_COMPLIANCE: "Legal / Compliance",
 	GovernanceFlag.EXTERNAL_REGULATORY: "External Regulatory",
 	GovernanceFlag.NONE_REQUIRED: "None Required",
+	GovernanceFlag.OTHER: "Other",
 }
 
 

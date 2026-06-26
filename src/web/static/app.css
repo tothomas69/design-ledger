@@ -87,28 +87,76 @@ a:hover {
 	max-width: 560px;
 }
 
-.topnav {
-	background: white;
-	border-bottom: 1px solid var(--gray-200);
-	padding: 0 48px;
+.header-nav {
+	position: absolute;
+	top: 24px;
+	right: 48px;
 	display: flex;
 	gap: 4px;
+	z-index: 1;
 }
-.topnav a {
-	padding: 12px 18px;
+.header-nav a {
+	padding: 7px 16px;
 	font-size: 13px;
 	font-weight: 600;
-	color: var(--gray-500);
-	border-bottom: 2px solid transparent;
+	color: rgba(255, 255, 255, 0.7);
+	border-radius: 6px;
 	font-family: "Space Grotesk", sans-serif;
 }
-.topnav a:hover {
-	color: var(--teal);
+.header-nav a:hover {
+	color: white;
+	background: rgba(255, 255, 255, 0.1);
 	text-decoration: none;
 }
-.topnav a.active {
-	color: var(--teal);
-	border-bottom-color: var(--teal);
+.header-nav a.active {
+	color: white;
+	background: rgba(255, 255, 255, 0.16);
+}
+
+.bookmark-bar {
+	background: white;
+	border-bottom: 1px solid var(--gray-200);
+	padding: 10px 48px;
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.bookmark {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 5px 12px 5px 6px;
+	border-radius: 20px;
+	border: 1px solid var(--gray-200);
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--gray-700);
+	font-family: "Space Grotesk", sans-serif;
+}
+.bookmark:hover {
+	border-color: var(--teal);
+	background: var(--gray-50);
+	text-decoration: none;
+}
+.bookmark-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 5px;
+	font-family: "IBM Plex Mono", monospace;
+	font-size: 11px;
+	font-weight: 600;
+	color: white;
+	flex-shrink: 0;
+}
+.bookmark-name {
+	white-space: nowrap;
 }
 
 .content {
@@ -120,6 +168,13 @@ a:hover {
 .section-group {
 	margin-bottom: 32px;
 }
+.section-group > summary.group-header {
+	list-style: none;
+	cursor: pointer;
+}
+.section-group > summary.group-header::-webkit-details-marker {
+	display: none;
+}
 .group-header {
 	display: flex;
 	align-items: center;
@@ -127,6 +182,22 @@ a:hover {
 	margin-bottom: 14px;
 	padding-bottom: 10px;
 	border-bottom: 2px solid var(--gray-200);
+}
+.group-caret {
+	font-family: "Space Grotesk", sans-serif;
+	font-size: 20px;
+	color: var(--gray-400);
+	transition: transform 0.15s;
+	transform: rotate(90deg);
+	display: inline-block;
+	width: 14px;
+	flex-shrink: 0;
+}
+.section-group:not([open]) .group-caret {
+	transform: rotate(0deg);
+}
+.group-body {
+	padding-top: 2px;
 }
 .group-badge {
 	display: inline-flex;

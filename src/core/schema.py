@@ -59,13 +59,13 @@ class Group(str, Enum):
 
 
 GROUP_TITLES: dict[Group, str] = {
-	Group.FEATURE_BUSINESS: "Feature & Business Layer",
-	Group.TECHNICAL: "Technical & Architectural Layer",
-	Group.NON_FUNCTIONAL: "Non-Functional Requirements",
-	Group.DELIVERY: "Delivery & Operational Layer",
+	Group.FEATURE_BUSINESS: "Feature & Business",
+	Group.TECHNICAL: "Architecture & Technology",
+	Group.NON_FUNCTIONAL: "Non-Functional",
+	Group.DELIVERY: "Delivery & Operations",
 	Group.RESOURCE_COST: "Resource & Cost",
 	Group.RESOLUTION: "Resolution & Process",
-	Group.GOVERNANCE: "Governance & Review Required",
+	Group.GOVERNANCE: "Governance & Review",
 	Group.AGENTIC: "Agentic AI",
 }
 
