@@ -198,3 +198,40 @@ def test_list_profiles_orders_by_name(db_session):
 
 	names = [profile.name for profile in repository.list_profiles(db_session)]
 	assert names == sorted(names)
+
+
+def test_set_answer_creates_row_when_missing(db_session):
+	"""set_answer recreates the answer row if it does not exist.
+
+	create_submission seeds every section, so the missing-row branch is only
+	reached if a row is absent. We delete one to force that path and confirm
+	set_answer rebuilds it with the given text.
+	"""
+	submission = repository.create_submission(db_session, "Feature")
+	db_session.commit()
+
+	answers = repository.get_answers(db_session, submission.id)
+	db_session.delete(answers["A1"])
+	db_session.commit()
+
+	repository.set_answer(db_session, submission.id, "A1", "rebuilt")
+	db_session.commit()
+
+	refreshed = repository.get_answers(db_session, submission.id)
+	assert refreshed["A1"].answer_text == "rebuilt"
+
+
+def test_set_inclusion_creates_row_when_missing(db_session):
+	"""set_inclusion recreates the answer row if it does not exist."""
+	submission = repository.create_submission(db_session, "Feature")
+	db_session.commit()
+
+	answers = repository.get_answers(db_session, submission.id)
+	db_session.delete(answers["B1"])
+	db_session.commit()
+
+	repository.set_inclusion(db_session, submission.id, "B1", True)
+	db_session.commit()
+
+	refreshed = repository.get_answers(db_session, submission.id)
+	assert refreshed["B1"].is_included is True
