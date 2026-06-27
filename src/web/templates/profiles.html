@@ -1,6 +1,6 @@
 {% extends "base.html" %} {% block title %}Profiles &middot; DesignLedger{% endblock %} {% block
-subtitle %}Configure which questions apply for a given kind of design.{% endblock %} {% block
-content %}
+subtitle %}Configure which questions apply for a given kind of design. All starred sections are
+required; conditional sections apply where indicated.{% endblock %} {% block content %}
 
 <div class="meta-block">
 	<div class="meta-block-title">Existing profiles</div>
@@ -9,6 +9,7 @@ content %}
 		<div class="section-header">
 			<span class="section-name">{{ profile.name }}</span>
 			<span class="required-badge badge-optional">{{ profile.count }} sections</span>
+			<a href="/profiles/{{ profile.id }}/edit" class="btn" style="margin-left: auto">Edit</a>
 		</div>
 		<div class="section-body">
 			{% if profile.description %}
@@ -74,7 +75,7 @@ content %}
 							value="{{ section.code }}"
 							{%
 							if
-							section.required
+							section.checked
 							%}checked{%
 							endif
 							%}

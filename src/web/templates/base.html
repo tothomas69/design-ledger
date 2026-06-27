@@ -20,16 +20,24 @@
 					>Profiles</a
 				>
 			</nav>
-			<div class="header-eyebrow">Architecture &rarr; Product</div>
-			<div class="header-title">DesignLedger</div>
-			<div class="header-subtitle">
-				{% block subtitle %}A structured workspace for feature designs, architectural
-				decisions, and technical rationale.{% endblock %}
+			<div class="header-brand">
+				<img src="/static/img/logo.png" alt="DesignLedger" class="header-logo" />
+				<div class="header-brand-text">
+					<div class="header-eyebrow">Architecture &rarr; Product</div>
+					<div class="header-subtitle">
+						{% block subtitle %}A structured workspace for feature designs,
+						architectural decisions, and technical rationale. For use by architects and
+						senior engineers when submitting a feature request for product
+						consideration. {% endblock %}
+					</div>
+				</div>
 			</div>
 		</div>
 
 		{% block bookmarks %}{% endblock %}
 
 		<div class="content">{% block content %}{% endblock %}</div>
+
+		<footer class="page-footer">&copy; 2026 Tom Thomas. All rights reserved.</footer>
 	</body>
 </html>

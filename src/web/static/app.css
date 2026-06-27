@@ -87,6 +87,36 @@ a:hover {
 	max-width: 560px;
 }
 
+.header-brand {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+}
+.header-logo {
+	height: 210px;
+	width: auto;
+	flex-shrink: 0;
+	margin: -48px 0;
+}
+.header-brand-text {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-left: -16px;
+}
+.header-brand-text .header-eyebrow {
+	margin-bottom: 0;
+}
+
+.page-footer {
+	text-align: center;
+	padding: 24px;
+	font-size: 12px;
+	color: var(--gray-400);
+	border-top: 1px solid var(--gray-200);
+	margin-top: 40px;
+}
+
 .header-nav {
 	position: absolute;
 	top: 24px;

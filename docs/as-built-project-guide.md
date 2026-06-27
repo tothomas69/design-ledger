@@ -35,7 +35,8 @@ Do NOT include:
   framework. Everything else depends on this; it depends on nothing in the UI.
 - `src/web/` — FastAPI + Jinja2 + HTMX web layer. `main.py` is the ASGI app;
   `routes/` holds the route modules; `templates/` and `static/` carry the
-  navy/teal design lifted from the original intake template.
+  navy/teal design lifted from the original intake template (`static/img/`
+  holds the brand logo).
 - `alembic/` — database migrations. `env.py` reads DATABASE_URL from the
   environment and targets `models.Base.metadata`. Versions live in
   `alembic/versions/`.
@@ -99,7 +100,7 @@ Three tables plus the declarative `Base` that Alembic targets.
 - Enums: `SubmissionStatus` (draft, in_review, submitted, approved, archived),
   `Priority` (critical, high, medium, low), and `GovernanceFlag` (aigb,
   architecture_review_board, security_review, legal_compliance,
-  external_regulatory, none_required). Status and priority are stored as
+  external_regulatory, none_required, other). Status and priority are stored as
   portable string values (`native_enum=False`); governance flags as JSON.
 
 ### Web layer (`src/web/`)
@@ -112,7 +113,14 @@ updates. Routes call `core.repository` and never touch the DB directly; the
   endpoints for save-answer, toggle-inclusion, status/priority/governance chips,
   and metadata save.
 - `routes/admin.py` — list submissions, detail view, archive.
-- `routes/profiles.py` — list and create inclusion profiles.
+- `routes/profiles.py` — list, create, and edit inclusion profiles.
+
+The editor renders each group as a collapsible `<details>` block, with a sticky
+bookmark bar that jumps to and expands a group. The Document Metadata block
+(`templates/_meta_block.html`) carries feature name, submitted-by, date,
+version, and three chip rows: status, priority, and governance flags. Group
+titles in `schema.GROUP_TITLES` drive the group headers and admin view; the
+bookmark bar uses its own shortened labels defined in `intake_editor.html`.
 
 ## API Endpoints
 
@@ -127,7 +135,9 @@ Server-rendered HTML routes (not a JSON API):
   — chip toggles (HTMX, re-render the meta block).
 - `POST /intake/{id}/metadata` — save submitted-by and version.
 - `GET /admin` · `GET /admin/{id}` · `POST /admin/{id}/archive`.
-- `GET /profiles` · `POST /profiles/create`.
+- `GET /profiles` · `POST /profiles/create` · `GET /profiles/{id}/edit` ·
+  `POST /profiles/{id}/edit`. Editing a profile changes only submissions
+  created after the edit; existing submissions are independent.
 
 ## Architecture Decisions
 
@@ -161,6 +171,15 @@ Server-rendered HTML routes (not a JSON API):
   in-memory SQLite schema directly via `Base.metadata.create_all()` for speed
   and isolation, bypassing Alembic. The migrations themselves are validated
   against the real Postgres container, which is the coverage for that path.
+- **Removing a persisted enum value needs a data migration.** Status and
+  governance values are stored as strings. Deleting an enum member while a row
+  still holds that value makes that row fail to load (`LookupError` on
+  deserialize). Any enum-member removal must be paired with an `UPDATE` that
+  rewrites stranded rows to a valid value.
+- **Alembic revision hashes carry an allowlist pragma.** detect-secrets flags
+  the high-entropy revision hash in each migration. Every migration's
+  `revision` line gets a trailing `# pragma: allowlist secret` so the
+  pre-commit secret scan does not block on it.
 
 ## Validation and Error Handling Standards
 

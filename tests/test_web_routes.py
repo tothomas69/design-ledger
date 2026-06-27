@@ -210,6 +210,69 @@ def test_profile_create_requires_name(client):
 	assert response.status_code == 303
 
 
+def test_profile_edit_flow(client):
+	"""Creating, opening the edit form, and saving an edit all work."""
+	client.post(
+		"/profiles/create",
+		data={"name": "Editable", "description": "before", "codes": ["A1"]},
+		follow_redirects=False,
+	)
+
+	# Find the profile's id from the list page link.
+	listing = client.get("/profiles")
+	assert "Editable" in listing.text
+	import re
+
+	match = re.search(r"/profiles/([0-9a-f-]+)/edit", listing.text)
+	assert match is not None
+	profile_id = match.group(1)
+
+	# The edit form renders pre-filled.
+	edit_page = client.get(f"/profiles/{profile_id}/edit")
+	assert edit_page.status_code == 200
+	assert "Editable" in edit_page.text
+
+	# Saving an edit redirects and persists the new name + codes.
+	saved = client.post(
+		f"/profiles/{profile_id}/edit",
+		data={"name": "Edited", "description": "after", "codes": ["A1", "B1"]},
+		follow_redirects=False,
+	)
+	assert saved.status_code == 303
+
+	listing_after = client.get("/profiles")
+	assert "Edited" in listing_after.text
+
+
+def test_profile_edit_unknown_redirects(client):
+	"""Editing a non-existent profile redirects to the list."""
+	response = client.get(
+		"/profiles/00000000-0000-0000-0000-000000000000/edit",
+		follow_redirects=False,
+	)
+	assert response.status_code == 303
+
+
+def test_profile_edit_requires_name(client):
+	"""Saving an edit with no name redirects back to the edit form."""
+	client.post(
+		"/profiles/create",
+		data={"name": "NeedsName", "description": "", "codes": ["A1"]},
+		follow_redirects=False,
+	)
+	import re
+
+	listing = client.get("/profiles")
+	profile_id = re.search(r"/profiles/([0-9a-f-]+)/edit", listing.text).group(1)
+
+	response = client.post(
+		f"/profiles/{profile_id}/edit",
+		data={"name": "", "description": "", "codes": ["A1"]},
+		follow_redirects=False,
+	)
+	assert response.status_code == 303
+
+
 def test_create_with_profile_seeds_inclusion(client):
 	"""Creating a submission from a profile seeds that profile's sections."""
 	client.post(

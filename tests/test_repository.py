@@ -200,6 +200,52 @@ def test_list_profiles_orders_by_name(db_session):
 	assert names == sorted(names)
 
 
+def test_get_profile_returns_none_when_missing(db_session):
+	"""get_profile returns None for an unknown id."""
+	import uuid
+
+	assert repository.get_profile(db_session, uuid.uuid4()) is None
+
+
+def test_update_profile_changes_fields_and_codes(db_session):
+	"""update_profile rewrites name, description, and included codes."""
+	profile = repository.create_profile(
+		db_session, "Original", included_section_codes=["A1"], description="first"
+	)
+	db_session.commit()
+
+	repository.update_profile(
+		db_session,
+		profile.id,
+		"Renamed",
+		included_section_codes=["A1", "B1"],
+		description="second",
+	)
+	db_session.commit()
+
+	refreshed = repository.get_profile(db_session, profile.id)
+	assert refreshed.name == "Renamed"
+	assert refreshed.description == "second"
+	assert sorted(refreshed.included_section_codes) == ["A1", "B1"]
+
+
+def test_update_profile_rejects_unknown_code(db_session):
+	"""update_profile raises if any code is not a known section."""
+	profile = repository.create_profile(db_session, "P", included_section_codes=["A1"])
+	db_session.commit()
+
+	with pytest.raises(KeyError):
+		repository.update_profile(db_session, profile.id, "P", included_section_codes=["ZZ9"])
+
+
+def test_update_profile_raises_for_missing_profile(db_session):
+	"""update_profile raises KeyError for an unknown profile id."""
+	import uuid
+
+	with pytest.raises(KeyError):
+		repository.update_profile(db_session, uuid.uuid4(), "P", included_section_codes=["A1"])
+
+
 def test_set_answer_creates_row_when_missing(db_session):
 	"""set_answer recreates the answer row if it does not exist.
 

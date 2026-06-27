@@ -457,3 +457,56 @@ def list_profiles(session: Session) -> list[Profile]:
 	"""
 	query = select(Profile).order_by(Profile.name.asc())
 	return list(session.scalars(query))
+
+
+def get_profile(session: Session, profile_id: uuid.UUID) -> Profile | None:
+	"""Return a profile by id, or None if it does not exist.
+
+	Args:
+		session:    The active session.
+		profile_id: The profile's UUID.
+
+	Returns:
+		The Profile, or None.
+	"""
+	return session.get(Profile, profile_id)
+
+
+def update_profile(
+	session: Session,
+	profile_id: uuid.UUID,
+	name: str,
+	included_section_codes: list[str],
+	description: str = "",
+) -> Profile:
+	"""Update an existing profile's name, description, and included sections.
+
+	Validates every code against the in-code schema, so an edit cannot introduce
+	a section that does not exist. Editing a profile only affects submissions
+	created from it afterwards; submissions already created are independent.
+
+	Args:
+		session:                The active session. The caller commits.
+		profile_id:             The profile's UUID.
+		name:                   The new (non-empty) name.
+		included_section_codes: The new set of included codes.
+		description:            The new description.
+
+	Returns:
+		The updated profile.
+
+	Raises:
+		KeyError: If the profile does not exist, or any code is unknown.
+	"""
+	assert name.strip(), "Profile name must be non-empty"
+	profile = session.get(Profile, profile_id)
+	if profile is None:
+		raise KeyError(f"No profile with id {profile_id}")
+	for code in included_section_codes:
+		schema.get_section(code)
+
+	profile.name = name
+	profile.description = description
+	profile.included_section_codes = list(included_section_codes)
+	session.flush()
+	return profile
