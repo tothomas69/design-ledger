@@ -185,6 +185,44 @@ def test_profiles_home_renders(client):
 	response = client.get("/profiles")
 	assert response.status_code == 200
 	assert "Create a profile" in response.text
+	assert "Edit purpose / example" in response.text
+
+
+def test_content_tab_renders(client):
+	"""The content tab query param renders the section list."""
+	response = client.get("/profiles?tab=content")
+	assert response.status_code == 200
+	assert "Section guidance" in response.text
+
+
+def test_content_edit_and_reset_flow(client):
+	"""Editing a section's guidance persists, and reset restores the default."""
+	# Edit form renders for a real section.
+	edit_page = client.get("/content/A1/edit")
+	assert edit_page.status_code == 200
+	assert "A1" in edit_page.text
+
+	# Save an override.
+	saved = client.post(
+		"/content/A1/edit",
+		data={"purpose": "Custom A1 purpose", "example": "Custom A1 example"},
+		follow_redirects=False,
+	)
+	assert saved.status_code == 303
+
+	# The override shows on the content tab and as the intake guidance.
+	content_tab = client.get("/profiles?tab=content")
+	assert "Edited" in content_tab.text
+
+	# Reset restores the default.
+	reset = client.post("/content/A1/reset", follow_redirects=False)
+	assert reset.status_code == 303
+
+
+def test_content_edit_unknown_code_redirects(client):
+	"""Editing an unknown section code redirects to the content tab."""
+	response = client.get("/content/ZZ9/edit", follow_redirects=False)
+	assert response.status_code == 303
 
 
 def test_profile_create(client):

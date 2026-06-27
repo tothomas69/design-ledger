@@ -1,0 +1,55 @@
+{% extends "base.html" %} {% block title %}Edit {{ code }} &middot; DesignLedger{% endblock %} {%
+block subtitle %}Editing guidance for {{ code }} &middot; {{ name }}{% endblock %} {% block content
+%}
+
+<div style="margin-bottom: 20px">
+	<a href="/profiles?tab=content" class="btn">&larr; All sections</a>
+</div>
+
+<div class="meta-block">
+	<div class="meta-block-title">{{ code }} &middot; {{ name }} ({{ group_title }})</div>
+
+	<form method="post" action="/content/{{ code }}/edit">
+		<div class="field" style="margin-bottom: 18px">
+			<label>
+				Purpose {% if purpose_is_default %}<span style="color: var(--gray-400)"
+					>&middot; showing default</span
+				>{% else %}<span style="color: #854d0e">&middot; edited</span>{% endif %}
+			</label>
+			<textarea name="purpose" class="answer" style="min-height: 100px">
+{{ purpose }}</textarea
+			>
+			<div style="font-size: 11px; color: var(--gray-400); margin-top: 4px">
+				Clear the box and save to reset this field to its default.
+			</div>
+		</div>
+
+		<div class="field" style="margin-bottom: 18px">
+			<label>
+				Example {% if example_is_default %}<span style="color: var(--gray-400)"
+					>&middot; showing default</span
+				>{% else %}<span style="color: #854d0e">&middot; edited</span>{% endif %}
+			</label>
+			<textarea name="example" class="answer" style="min-height: 140px">
+{{ example }}</textarea
+			>
+			<div style="font-size: 11px; color: var(--gray-400); margin-top: 4px">
+				Clear the box and save to reset this field to its default.
+			</div>
+		</div>
+
+		<button type="submit" class="btn btn-primary">Save</button>
+	</form>
+</div>
+
+<div class="meta-block">
+	<div class="meta-block-title">Reset to default</div>
+	<div style="font-size: 13px; color: var(--gray-500); margin-bottom: 12px">
+		Discard all edits for this section and restore the built-in purpose and example.
+	</div>
+	<form method="post" action="/content/{{ code }}/reset">
+		<button type="submit" class="btn">Reset {{ code }} to defaults</button>
+	</form>
+</div>
+
+{% endblock %}

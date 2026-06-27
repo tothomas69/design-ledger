@@ -97,6 +97,10 @@ Three tables plus the declarative `Base` that Alembic targets.
   foreign key, because section definitions live in code.
 - `Profile` — reusable preset; `included_section_codes` stored as a JSON array
   of code strings. Seeds a new submission's included sections.
+- `SectionContentOverride` — runtime overrides of a section's guidance
+  (purpose/example/rubric), keyed by `section_code`. Each field is nullable: a
+  NULL field falls back to the code default in `schema.py`. Sparse — only edited
+  sections have a row. Edits are global (one master value per section).
 - Enums: `SubmissionStatus` (draft, in_review, submitted, approved, archived),
   `Priority` (critical, high, medium, low), and `GovernanceFlag` (aigb,
   architecture_review_board, security_review, legal_compliance,
@@ -113,7 +117,19 @@ updates. Routes call `core.repository` and never touch the DB directly; the
   endpoints for save-answer, toggle-inclusion, status/priority/governance chips,
   and metadata save.
 - `routes/admin.py` — list submissions, detail view, archive.
-- `routes/profiles.py` — list, create, and edit inclusion profiles.
+- `routes/profiles.py` — a tabbed page: 'Create a profile' (list/create/edit
+  profiles) and 'Edit purpose / example' (the global section-content editor).
+  Content routes live here too: `/content/{code}/edit` and `/content/{code}/reset`.
+
+### Content resolution (`src/core/content.py`)
+
+Section guidance (purpose/example) resolves as _override if present, else the
+`schema.py` default_. `resolve_content` / `resolve_all` return the merged view;
+`set_override` writes an edit (empty string resets a field to default);
+`reset_section` removes all overrides. The intake form and the content editor
+both read through this resolver, so an edit is reflected everywhere immediately.
+Rubric overrides are provisioned in the table but not yet editable in the UI
+(deferred to the QA-engine work).
 
 The editor renders each group as a collapsible `<details>` block, with a sticky
 bookmark bar that jumps to and expands a group. The Document Metadata block
@@ -135,9 +151,11 @@ Server-rendered HTML routes (not a JSON API):
   — chip toggles (HTMX, re-render the meta block).
 - `POST /intake/{id}/metadata` — save submitted-by and version.
 - `GET /admin` · `GET /admin/{id}` · `POST /admin/{id}/archive`.
-- `GET /profiles` · `POST /profiles/create` · `GET /profiles/{id}/edit` ·
-  `POST /profiles/{id}/edit`. Editing a profile changes only submissions
+- `GET /profiles` (optional `?tab=content`) · `POST /profiles/create` ·
+  `GET|POST /profiles/{id}/edit`. Editing a profile changes only submissions
   created after the edit; existing submissions are independent.
+- `GET|POST /content/{code}/edit` · `POST /content/{code}/reset` — edit or reset
+  a section's purpose/example. Global: affects the guidance everywhere.
 
 ## Architecture Decisions
 

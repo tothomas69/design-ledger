@@ -361,7 +361,7 @@ a:hover {
 	background: var(--green-light);
 	border: 1px solid var(--green-border);
 	border-radius: 6px;
-	padding: 12px 14px;
+	padding: 8px 14px;
 	margin-bottom: 12px;
 }
 .example-box summary {
@@ -376,13 +376,13 @@ a:hover {
 .example-text {
 	font-size: 13px;
 	color: #134e4a;
-	line-height: 1.6;
-	margin-top: 8px;
+	line-height: 1.5;
+	margin-top: 6px;
 }
 
 textarea.answer {
 	width: 100%;
-	min-height: 80px;
+	min-height: 120px;
 	border: 1px solid var(--gray-200);
 	border-radius: 6px;
 	padding: 10px 12px;
@@ -520,6 +520,72 @@ textarea.answer:focus {
 	font-style: italic;
 	padding: 24px;
 	text-align: center;
+}
+
+.tab-bar {
+	display: flex;
+	gap: 4px;
+	border-bottom: 2px solid var(--gray-200);
+	margin-bottom: 24px;
+}
+.tab {
+	padding: 10px 20px;
+	font-size: 14px;
+	font-weight: 600;
+	font-family: "Space Grotesk", sans-serif;
+	color: var(--gray-500);
+	cursor: pointer;
+	border: none;
+	background: none;
+	border-bottom: 2px solid transparent;
+	margin-bottom: -2px;
+}
+.tab:hover {
+	color: var(--teal);
+}
+.tab.active {
+	color: var(--teal);
+	border-bottom-color: var(--teal);
+}
+.tab-panel {
+	display: none;
+}
+.tab-panel.active {
+	display: block;
+}
+
+.content-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 16px;
+	background: white;
+	border: 1px solid var(--gray-200);
+	border-radius: 8px;
+	margin-bottom: 6px;
+}
+.content-row .code {
+	font-family: "IBM Plex Mono", monospace;
+	font-size: 12px;
+	color: var(--gray-400);
+	min-width: 28px;
+}
+.content-row .name {
+	flex: 1;
+	font-weight: 600;
+	color: var(--navy-mid);
+	font-size: 13px;
+}
+.edited-tag {
+	font-size: 10px;
+	font-weight: 600;
+	font-family: "Space Grotesk", sans-serif;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	padding: 2px 8px;
+	border-radius: 10px;
+	background: #fef9c3;
+	color: #854d0e;
 }
 
 .chip-row {

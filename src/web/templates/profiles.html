@@ -1,102 +1,162 @@
 {% extends "base.html" %} {% block title %}Profiles &middot; DesignLedger{% endblock %} {% block
-subtitle %}Configure which questions apply for a given kind of design. All starred sections are
-required; conditional sections apply where indicated.{% endblock %} {% block content %}
+subtitle %}Configure which questions apply, and edit the guidance shown for each section.{% endblock
+%} {% block content %}
 
-<div class="meta-block">
-	<div class="meta-block-title">Existing profiles</div>
-	{% if profiles %} {% for profile in profiles %}
-	<div class="section-card">
-		<div class="section-header">
-			<span class="section-name">{{ profile.name }}</span>
-			<span class="required-badge badge-optional">{{ profile.count }} sections</span>
-			<a href="/profiles/{{ profile.id }}/edit" class="btn" style="margin-left: auto">Edit</a>
-		</div>
-		<div class="section-body">
-			{% if profile.description %}
-			<div style="font-size: 13px; color: var(--gray-500); margin-bottom: 6px">
-				{{ profile.description }}
-			</div>
-			{% endif %}
-			<div
-				style="
-					font-family: &quot;IBM Plex Mono&quot;, monospace;
-					font-size: 12px;
-					color: var(--gray-500);
-				"
-			>
-				{{ profile.codes }}
-			</div>
-		</div>
-	</div>
-	{% endfor %} {% else %}
-	<div class="empty-note">No profiles yet. Create one below.</div>
-	{% endif %}
+<div class="tab-bar">
+	<button class="tab" data-tab="profiles" onclick="showTab('profiles')">Create a profile</button>
+	<button class="tab" data-tab="content" onclick="showTab('content')">
+		Edit purpose / example
+	</button>
 </div>
 
-<div class="meta-block">
-	<div class="meta-block-title">Create a profile</div>
-	<form method="post" action="/profiles/create">
-		<div class="field-row">
-			<div class="field" style="flex: 2">
-				<label>Profile name</label>
-				<input type="text" name="name" required placeholder="e.g. AI/Agentic Feature" />
+<!-- ============================ PROFILES TAB ============================ -->
+<div class="tab-panel" id="panel-profiles">
+	<div class="meta-block">
+		<div class="meta-block-title">Existing profiles</div>
+		{% if profiles %} {% for profile in profiles %}
+		<div class="section-card">
+			<div class="section-header">
+				<span class="section-name">{{ profile.name }}</span>
+				<span class="required-badge badge-optional">{{ profile.count }} sections</span>
+				<a href="/profiles/{{ profile.id }}/edit" class="btn" style="margin-left: auto"
+					>Edit</a
+				>
 			</div>
-			<div class="field">
-				<label>Description</label>
-				<input type="text" name="description" placeholder="Optional" />
+			<div class="section-body">
+				{% if profile.description %}
+				<div style="font-size: 13px; color: var(--gray-500); margin-bottom: 6px">
+					{{ profile.description }}
+				</div>
+				{% endif %}
+				<div
+					style="
+						font-family: &quot;IBM Plex Mono&quot;, monospace;
+						font-size: 12px;
+						color: var(--gray-500);
+					"
+				>
+					{{ profile.codes }}
+				</div>
 			</div>
 		</div>
+		{% endfor %} {% else %}
+		<div class="empty-note">No profiles yet. Create one below.</div>
+		{% endif %}
+	</div>
 
-		<div style="margin-top: 8px">
-			{% for group in groups %}
-			<div class="section-group">
-				<div class="group-header">
-					<span class="group-title">{{ group.letter }} &middot; {{ group.title }}</span>
+	<div class="meta-block">
+		<div class="meta-block-title">Create a profile</div>
+		<form method="post" action="/profiles/create">
+			<div class="field-row">
+				<div class="field" style="flex: 2">
+					<label>Profile name</label>
+					<input type="text" name="name" required placeholder="e.g. AI/Agentic Feature" />
 				</div>
-				<div style="display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 0">
-					{% for section in group.sections %}
-					<label
-						style="
-							display: flex;
-							align-items: center;
-							gap: 6px;
-							font-size: 12px;
-							color: var(--gray-700);
-							background: var(--gray-50);
-							padding: 6px 10px;
-							border-radius: 6px;
-							border: 1px solid var(--gray-200);
-							cursor: pointer;
-						"
-					>
-						<input
-							type="checkbox"
-							name="codes"
-							value="{{ section.code }}"
-							{%
-							if
-							section.checked
-							%}checked{%
-							endif
-							%}
-						/>
-						<span
-							style="
-								font-family: &quot;IBM Plex Mono&quot;, monospace;
-								color: var(--gray-400);
-							"
-							>{{ section.code }}</span
+				<div class="field">
+					<label>Description</label>
+					<input type="text" name="description" placeholder="Optional" />
+				</div>
+			</div>
+
+			<div style="margin-top: 8px">
+				{% for group in groups %}
+				<div class="section-group">
+					<div class="group-header">
+						<span class="group-title"
+							>{{ group.letter }} &middot; {{ group.title }}</span
 						>
-						{{ section.name }}
-					</label>
-					{% endfor %}
+					</div>
+					<div style="display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 0">
+						{% for section in group.sections %}
+						<label
+							style="
+								display: flex;
+								align-items: center;
+								gap: 6px;
+								font-size: 12px;
+								color: var(--gray-700);
+								background: var(--gray-50);
+								padding: 6px 10px;
+								border-radius: 6px;
+								border: 1px solid var(--gray-200);
+								cursor: pointer;
+							"
+						>
+							<input
+								type="checkbox"
+								name="codes"
+								value="{{ section.code }}"
+								{%
+								if
+								section.checked
+								%}checked{%
+								endif
+								%}
+							/>
+							<span
+								style="
+									font-family: &quot;IBM Plex Mono&quot;, monospace;
+									color: var(--gray-400);
+								"
+								>{{ section.code }}</span
+							>
+							{{ section.name }}
+						</label>
+						{% endfor %}
+					</div>
 				</div>
+				{% endfor %}
+			</div>
+
+			<button type="submit" class="btn btn-primary">Create profile</button>
+		</form>
+	</div>
+</div>
+
+<!-- ============================ CONTENT TAB ============================ -->
+<div class="tab-panel" id="panel-content">
+	<div class="meta-block">
+		<div class="meta-block-title">Section guidance</div>
+		<div style="font-size: 13px; color: var(--gray-500); margin-bottom: 16px">
+			Edit the purpose and example shown for each section on the intake form. Edits are global
+			&mdash; they change the guidance everywhere that section appears. Every edit can be
+			reset to its built-in default.
+		</div>
+
+		{% for group in content_groups %}
+		<div class="section-group">
+			<div class="group-header">
+				<span class="group-title">{{ group.letter }} &middot; {{ group.title }}</span>
+			</div>
+			{% for section in group.sections %}
+			<div class="content-row">
+				<span class="code">{{ section.code }}</span>
+				<span class="name">{{ section.name }}</span>
+				{% if section.edited %}<span class="edited-tag">Edited</span>{% endif %}
+				<a href="/content/{{ section.code }}/edit" class="btn">Edit</a>
 			</div>
 			{% endfor %}
 		</div>
-
-		<button type="submit" class="btn btn-primary">Create profile</button>
-	</form>
+		{% endfor %}
+	</div>
 </div>
+
+<script>
+	function showTab(name) {
+		document.querySelectorAll(".tab").forEach((t) => {
+			t.classList.toggle("active", t.dataset.tab === name);
+		});
+		document.querySelectorAll(".tab-panel").forEach((p) => {
+			p.classList.toggle("active", p.id === "panel-" + name);
+		});
+		// Reflect the active tab in the URL without reloading, so a refresh keeps it.
+		const url = new URL(window.location);
+		url.searchParams.set("tab", name);
+		history.replaceState({}, "", url);
+	}
+
+	// On load, honor the server-selected tab.
+	showTab("{{ active_tab }}");
+</script>
 
 {% endblock %}

@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from src.core import repository, schema
+from src.core import content, repository, schema
 from src.web.deps import get_session, templates
 
 router = APIRouter()
@@ -59,8 +59,16 @@ def _grouped_sections(included_codes: set[str] | None = None) -> list[dict]:
 
 
 @router.get("/profiles", response_class=HTMLResponse)
-def profiles_home(request: Request, session: Session = Depends(get_session)):
-	"""List profiles and render the create form with grouped sections."""
+def profiles_home(
+	request: Request,
+	tab: str = "profiles",
+	session: Session = Depends(get_session),
+):
+	"""Render the Profiles page: a 'Create a profile' tab and a content tab.
+
+	The `tab` query param selects which tab is active on load, so an action that
+	redirects back (e.g. saving content) can return the user to the right tab.
+	"""
 	profiles = repository.list_profiles(session)
 	profile_rows = [
 		{
@@ -73,6 +81,33 @@ def profiles_home(request: Request, session: Session = Depends(get_session)):
 		for p in profiles
 	]
 
+	resolved = content.resolve_all(session)
+	content_groups = []
+	for group in schema.Group:
+		rows = []
+		for section in schema.sections_in_group(group):
+			guidance = resolved[section.code]
+			rows.append(
+				{
+					"code": section.code,
+					"name": section.name,
+					"purpose": guidance.purpose,
+					"example": guidance.example,
+					"purpose_is_default": guidance.purpose_is_default,
+					"example_is_default": guidance.example_is_default,
+					"edited": not (guidance.purpose_is_default and guidance.example_is_default),
+				}
+			)
+		content_groups.append(
+			{
+				"letter": group.value,
+				"title": schema.GROUP_TITLES[group],
+				"sections": rows,
+			}
+		)
+
+	active_tab = "content" if tab == "content" else "profiles"
+
 	return templates.TemplateResponse(
 		request,
 		"profiles.html",
@@ -80,6 +115,8 @@ def profiles_home(request: Request, session: Session = Depends(get_session)):
 			"active": "profiles",
 			"profiles": profile_rows,
 			"groups": _grouped_sections(),
+			"content_groups": content_groups,
+			"active_tab": active_tab,
 		},
 	)
 
@@ -145,3 +182,68 @@ async def profiles_update(
 	)
 	session.commit()
 	return RedirectResponse("/profiles", status_code=303)
+
+
+@router.get("/content/{code}/edit", response_class=HTMLResponse)
+def content_edit(
+	code: str,
+	request: Request,
+	session: Session = Depends(get_session),
+):
+	"""Render the edit form for one section's purpose and example."""
+	try:
+		section = schema.get_section(code)
+	except KeyError:
+		return RedirectResponse("/profiles?tab=content", status_code=303)
+
+	guidance = content.resolve_content(session, code)
+	return templates.TemplateResponse(
+		request,
+		"content_edit.html",
+		{
+			"active": "profiles",
+			"code": code,
+			"name": section.name,
+			"group_title": schema.GROUP_TITLES[section.group],
+			"purpose": guidance.purpose,
+			"example": guidance.example,
+			"purpose_is_default": guidance.purpose_is_default,
+			"example_is_default": guidance.example_is_default,
+			"default_purpose": section.purpose,
+			"default_example": section.example,
+		},
+	)
+
+
+@router.post("/content/{code}/edit")
+async def content_save(
+	code: str,
+	request: Request,
+	session: Session = Depends(get_session),
+):
+	"""Save purpose/example overrides for a section, then return to the content tab."""
+	try:
+		schema.get_section(code)
+	except KeyError:
+		return RedirectResponse("/profiles?tab=content", status_code=303)
+
+	form = await request.form()
+	purpose = str(form.get("purpose", ""))
+	example = str(form.get("example", ""))
+	content.set_override(session, code, purpose=purpose, example=example)
+	session.commit()
+	return RedirectResponse("/profiles?tab=content", status_code=303)
+
+
+@router.post("/content/{code}/reset")
+def content_reset(
+	code: str,
+	session: Session = Depends(get_session),
+):
+	"""Reset a section's guidance fully to its code defaults."""
+	try:
+		content.reset_section(session, code)
+	except KeyError:
+		return RedirectResponse("/profiles?tab=content", status_code=303)
+	session.commit()
+	return RedirectResponse("/profiles?tab=content", status_code=303)

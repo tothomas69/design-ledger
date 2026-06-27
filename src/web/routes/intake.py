@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from src.core import repository, schema
+from src.core import content, repository, schema
 from src.core.models import (
 	GOVERNANCE_FLAG_LABELS,
 	GovernanceFlag,
@@ -55,6 +55,7 @@ def _editor_context(session: Session, submission_id: uuid.UUID) -> dict:
 		return {}
 	answers = repository.get_answers(session, submission_id)
 	completion = repository.group_completion(session, submission_id)
+	resolved = content.resolve_all(session)
 
 	groups = []
 	for group in schema.Group:
@@ -62,12 +63,13 @@ def _editor_context(session: Session, submission_id: uuid.UUID) -> dict:
 		sections = []
 		for section in schema.sections_in_group(group):
 			answer = answers.get(section.code)
+			guidance = resolved[section.code]
 			sections.append(
 				{
 					"code": section.code,
 					"name": section.name,
-					"purpose": section.purpose,
-					"example": section.example,
+					"purpose": guidance.purpose,
+					"example": guidance.example,
 					"requirement_class": _REQUIREMENT_CLASS[section.requirement],
 					"requirement_label": section.requirement.value,
 					"is_included": answer.is_included if answer else False,

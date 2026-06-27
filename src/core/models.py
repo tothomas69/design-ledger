@@ -143,6 +143,36 @@ class Profile(Base):
 	submissions: Mapped[list[Submission]] = relationship(back_populates="profile")
 
 
+class SectionContentOverride(Base):
+	"""A runtime override of a section's guidance content.
+
+	The section *definitions* (purpose, example, rubric) live in code
+	(src.core.schema) as the seed defaults. This table stores edits that
+	supersede those defaults at runtime, so guidance can be curated without a
+	code change. One row per section, keyed by the section code.
+
+	Every field is nullable: a NULL column means "no override, fall back to the
+	code default" for that field specifically. A section can therefore override
+	its purpose while leaving its example at the default. An unedited section
+	has no row at all and resolves entirely to code defaults.
+
+	The edit is global: it changes the canonical guidance everywhere the section
+	is shown, not for one submission. section_code is the primary key and is
+	validated against the in-code schema at the application layer, consistent
+	with the section-codes-are-not-a-foreign-key decision elsewhere.
+	"""
+
+	__tablename__ = "section_content_overrides"
+
+	section_code: Mapped[str] = mapped_column(String(4), primary_key=True)
+	purpose: Mapped[str | None] = mapped_column(Text, nullable=True)
+	example: Mapped[str | None] = mapped_column(Text, nullable=True)
+	rubric: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+	updated_at: Mapped[datetime] = mapped_column(
+		DateTime(timezone=True), default=_utc_now, onupdate=_utc_now, nullable=False
+	)
+
+
 class Submission(Base):
 	"""The queryable metadata for one architecture feature request.
 
