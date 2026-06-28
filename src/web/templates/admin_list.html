@@ -3,7 +3,8 @@ subtitle %}Review and manage saved submissions.{% endblock %} {% block content %
 
 <div class="meta-block">
 	<div class="meta-block-title">Submissions</div>
-	<div style="margin-bottom: 14px">
+	<div style="margin-bottom: 14px; display: flex; gap: 8px">
+		<a href="/intake" class="btn btn-primary">+ New submission</a>
 		{% if include_archived %}
 		<a href="/admin" class="btn">Hide archived</a>
 		{% else %}

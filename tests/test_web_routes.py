@@ -248,10 +248,12 @@ def test_content_edit_rubric(client):
 
 
 def test_run_qa_stores_and_displays_result(client, monkeypatch):
-	"""Running QA grades answered sections and stores a displayable result.
+	"""Running QA streams progress, persists the result, and shows it on detail.
 
 	The real ClaudeGrader needs an API key and network; swap in the FakeGrader
-	so the route logic, persistence, and display are exercised offline.
+	so the route logic, persistence, and display are exercised offline. The QA
+	route now streams an HTML progress page (200) and persists the result as the
+	stream is consumed, then the page redirects client-side to the detail view.
 	"""
 	from src.core import qa
 
@@ -269,9 +271,14 @@ def test_run_qa_stores_and_displays_result(client, monkeypatch):
 		},
 	)
 
-	run = client.post(f"/admin/{submission_id}/qa", follow_redirects=False)
-	assert run.status_code == 303
+	# The streamed run returns 200 HTML; consuming .text drains the stream,
+	# which is what triggers grading and the save at the end.
+	run = client.post(f"/admin/{submission_id}/qa")
+	assert run.status_code == 200
+	assert "Running quality assessment" in run.text
+	assert "Finished" in run.text
 
+	# The result was persisted and now shows on the detail page.
 	detail = client.get(f"/admin/{submission_id}")
 	assert detail.status_code == 200
 	assert "Quality assessment" in detail.text

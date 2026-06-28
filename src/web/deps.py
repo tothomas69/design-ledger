@@ -23,7 +23,28 @@ _engine = build_engine(get_database_url())
 _session_factory = build_session_factory(_engine)
 
 _TEMPLATE_DIR = Path(__file__).parent / "templates"
+_STATIC_DIR = Path(__file__).parent / "static"
 templates = Jinja2Templates(directory=str(_TEMPLATE_DIR))
+
+
+def _static_version() -> str:
+	"""Return a cache-busting token derived from app.css's modification time.
+
+	Appended to the stylesheet URL as a query string. Because the token is the
+	file's mtime, it changes whenever the CSS is edited, which forces the browser
+	to fetch the new file instead of serving a stale cached copy — no hard reload
+	needed. If the file is missing for any reason, fall back to '0' rather than
+	raising.
+	"""
+	try:
+		return str(int((_STATIC_DIR / "app.css").stat().st_mtime))
+	except OSError:
+		return "0"
+
+
+# Expose the token to every template as a global, so base.html can append it to
+# the stylesheet link without each route having to pass it in.
+templates.env.globals["static_version"] = _static_version
 
 
 def get_session() -> Iterator[Session]:

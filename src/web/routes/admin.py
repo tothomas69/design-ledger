@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from sqlalchemy.orm import Session
 
 from src.core import content, qa, repository, schema
@@ -174,11 +174,13 @@ def admin_run_qa(
 	submission_id: uuid.UUID,
 	session: Session = Depends(get_session),
 ):
-	"""Run the two-tier QA assessment and store the most recent result.
+	"""Run the two-tier QA assessment, streaming live progress to the page.
 
-	Builds the included, answered sections into engine inputs, grades them with
-	the Claude-backed grader (behind the rules gate), persists the result, and
-	returns to the detail page where it is displayed.
+	The response is streamed: a small HTML page is sent immediately, then one
+	progress line per section is flushed as it is graded, so the reviewer sees
+	what the AI is doing in real time instead of a blank spinner. When grading
+	finishes, the result is persisted and the page redirects to the stored
+	results view.
 	"""
 	submission = repository.get_submission(session, submission_id)
 	if submission is None:
@@ -186,10 +188,60 @@ def admin_run_qa(
 
 	inputs = _build_qa_inputs(session, submission_id)
 	grader = qa.ClaudeGrader()
-	assessment = qa.assess_submission(inputs, grader)
-	repository.save_qa_result(session, submission_id, assessment)
-	session.commit()
-	return RedirectResponse(f"/admin/{submission_id}", status_code=303)
+	results_url = f"/admin/{submission_id}"
+
+	def stream():
+		# A minimal page shell. The log uses column-reverse so that each line,
+		# though streamed into the DOM in order, renders newest-at-top.
+		yield (
+			"<!doctype html><html><head><meta charset='utf-8'>"
+			"<title>Running QA\u2026</title>"
+			"<style>"
+			"body{font-family:'Inter',system-ui,sans-serif;background:#eef2f7;"
+			"color:#0f172a;margin:0;padding:48px;}"
+			".panel{max-width:760px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;"
+			"border-radius:12px;padding:28px 32px;box-shadow:0 1px 4px rgba(0,0,0,.06);}"
+			"h1{font-size:18px;margin:0 0 16px;color:#0f2342;}"
+			"#log{display:flex;flex-direction:column-reverse;}"
+			".line{font-size:13px;padding:4px 0;border-bottom:1px solid #f1f5f9;"
+			"font-family:'IBM Plex Mono',monospace;color:#334155;}"
+			".line.start{color:#0891b2;font-weight:600;}"
+			".line.done{color:#059669;}"
+			".line.finished{color:#0f2342;font-weight:700;}"
+			"</style></head><body><div class='panel'>"
+			"<h1>Running quality assessment\u2026</h1><div id='log'>"
+		)
+		# Padding so browsers begin rendering the stream immediately rather than
+		# buffering a small response.
+		yield "<!-- " + (" " * 1024) + " -->"
+
+		final_assessment = None
+		for event in qa.assess_submission_streaming(inputs, grader):
+			css = (
+				"start"
+				if event.kind == "start"
+				else "done"
+				if event.kind == "section_done"
+				else "finished"
+				if event.kind == "finished"
+				else ""
+			)
+			yield f"<div class='line {css}'>{event.message}</div>"
+			if event.kind == "finished":
+				final_assessment = event.assessment
+
+		# Persist the result, then send a script that redirects to the results.
+		if final_assessment is not None:
+			repository.save_qa_result(session, submission_id, final_assessment)
+			session.commit()
+
+		yield (
+			f"<div class='line'>Opening results\u2026</div></div></div>"
+			f"<script>window.location.href={results_url!r};</script>"
+			"</body></html>"
+		)
+
+	return StreamingResponse(stream(), media_type="text/html")
 
 
 @router.post("/admin/{submission_id}/archive")

@@ -159,3 +159,56 @@ def test_section_assessment_to_dict_roundtrips():
 		"rubric_findings",
 		"suggestions",
 	}
+
+
+# ---------------------------------------------------------------------------
+# Streaming
+# ---------------------------------------------------------------------------
+
+
+def test_streaming_emits_start_and_finished():
+	"""The streaming generator brackets the run with start and finished events."""
+	long_answer = "word " * 40
+	events = list(qa.assess_submission_streaming([_section(answer=long_answer)], qa.FakeGrader()))
+	assert events[0].kind == "start"
+	assert events[-1].kind == "finished"
+	# The final event carries the full assessment.
+	assert events[-1].assessment is not None
+	assert events[-1].assessment.graded_section_count == 1
+
+
+def test_streaming_emits_per_section_events():
+	"""Each section yields a start and a done event, in order."""
+	long_answer = "word " * 40
+	sections = [_section(code="A1", answer=long_answer), _section(code="A2", answer=long_answer)]
+	events = list(qa.assess_submission_streaming(sections, qa.FakeGrader()))
+
+	starts = [e for e in events if e.kind == "section_start"]
+	dones = [e for e in events if e.kind == "section_done"]
+	assert [e.code for e in starts] == ["A1", "A2"]
+	assert [e.code for e in dones] == ["A1", "A2"]
+
+
+def test_streaming_and_batch_agree():
+	"""The streamed final assessment matches the non-streaming result."""
+	long_answer = "word " * 40
+	sections = [_section(answer=long_answer)]
+
+	batch = qa.assess_submission(sections, qa.FakeGrader())
+	streamed = [
+		e.assessment
+		for e in qa.assess_submission_streaming(sections, qa.FakeGrader())
+		if e.kind == "finished"
+	][0]
+
+	assert batch.overall_score == streamed.overall_score
+	assert batch.graded_section_count == streamed.graded_section_count
+	assert len(batch.sections) == len(streamed.sections)
+
+
+def test_streaming_done_message_includes_score():
+	"""A graded section's done event mentions its score."""
+	long_answer = "word " * 40
+	events = list(qa.assess_submission_streaming([_section(answer=long_answer)], qa.FakeGrader()))
+	done = next(e for e in events if e.kind == "section_done")
+	assert "scored" in done.message

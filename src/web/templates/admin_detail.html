@@ -3,6 +3,7 @@
 
 <div style="margin-bottom: 20px; display: flex; gap: 8px">
 	<a href="/admin" class="btn">&larr; All submissions</a>
+	<a href="/intake" class="btn">+ New submission</a>
 	<a href="/intake/{{ submission.id }}" class="btn">Edit answers</a>
 	<form method="post" action="/admin/{{ submission.id }}/qa" style="display: inline">
 		<button type="submit" class="btn btn-primary">

@@ -388,30 +388,65 @@ class SectionInput:
 	answer_text: str
 
 
-def assess_submission(
+@dataclass(frozen=True)
+class ProgressEvent:
+	"""A progress signal emitted while a submission is being assessed.
+
+	The streaming engine yields these so a caller can report live progress
+	("starting", "grading X", "X scored N", "finished") without knowing how the
+	grade is produced.
+
+	Attributes:
+		kind:       One of 'start', 'section_start', 'section_done', 'finished'.
+		message:    A human-readable line describing this step.
+		code:       The section code in play (for section_* events), else None.
+		assessment: The final SubmissionAssessment (only on 'finished'), else None.
+	"""
+
+	kind: str
+	message: str
+	code: str | None = None
+	assessment: SubmissionAssessment | None = None
+
+
+def assess_submission_streaming(
 	sections: list[SectionInput],
 	grader: Grader,
 	max_graded: int = MAX_GRADED_SECTIONS_PER_RUN,
-) -> SubmissionAssessment:
-	"""Run the two-tier assessment across a submission's included sections.
+):
+	"""Assess a submission, yielding a ProgressEvent at each step.
 
-	For each section: run the rules pass; if the answer clears the gate, run the
-	AI grade (up to `max_graded` sections per run). Assemble per-section
-	assessments and the roll-up.
+	This is the generator form of `assess_submission`. It performs exactly the
+	same two-tier work, but yields progress as it goes: one 'start' event, a
+	'section_start' and 'section_done' pair per section, and a final 'finished'
+	event carrying the complete SubmissionAssessment. Callers that just want the
+	result can use `assess_submission`, which drains this generator.
 
 	Args:
 		sections:   The included sections to assess, in display order.
-		grader:     The AI grader to use for sections that clear the gate.
+		grader:     The AI grader for sections that clear the gate.
 		max_graded: Hard cap on AI-graded sections this run (cost guardrail).
 
-	Returns:
-		The whole-submission assessment.
+	Yields:
+		ProgressEvent objects; the last one has kind == 'finished'.
 	"""
+	total = len(sections)
+	yield ProgressEvent(
+		kind="start",
+		message=f"Starting quality assessment of {total} section(s)\u2026",
+	)
+
 	assessments: list[SectionAssessment] = []
 	graded_scores: list[int] = []
 	graded_count = 0
 
-	for section in sections:
+	for index, section in enumerate(sections, start=1):
+		yield ProgressEvent(
+			kind="section_start",
+			message=f"[{index}/{total}] Reviewing {section.code} {section.name}\u2026",
+			code=section.code,
+		)
+
 		findings = rules_findings(section.answer_text, section.rubric)
 		should_grade = _passes_rules_gate(section.answer_text) and graded_count < max_graded
 
@@ -424,6 +459,11 @@ def assess_submission(
 					score=None,
 					rules_findings=findings,
 				)
+			)
+			yield ProgressEvent(
+				kind="section_done",
+				message=f"[{index}/{total}] {section.code} skipped (did not pass rules check)",
+				code=section.code,
 			)
 			continue
 
@@ -449,10 +489,55 @@ def assess_submission(
 				suggestions=result.suggestions,
 			)
 		)
+		yield ProgressEvent(
+			kind="section_done",
+			message=f"[{index}/{total}] {section.code} scored {result.score}/100",
+			code=section.code,
+		)
 
 	overall = round(sum(graded_scores) / len(graded_scores)) if graded_scores else None
-	return SubmissionAssessment(
+	assessment = SubmissionAssessment(
 		overall_score=overall,
 		graded_section_count=graded_count,
 		sections=assessments,
 	)
+	yield ProgressEvent(
+		kind="finished",
+		message=(
+			"Finished. Overall score "
+			+ (f"{overall}/100" if overall is not None else "N/A")
+			+ f" across {graded_count} graded section(s)."
+		),
+		assessment=assessment,
+	)
+
+
+def assess_submission(
+	sections: list[SectionInput],
+	grader: Grader,
+	max_graded: int = MAX_GRADED_SECTIONS_PER_RUN,
+) -> SubmissionAssessment:
+	"""Run the two-tier assessment across a submission's included sections.
+
+	For each section: run the rules pass; if the answer clears the gate, run the
+	AI grade (up to `max_graded` sections per run). Assemble per-section
+	assessments and the roll-up.
+
+	This is the non-streaming form: it drains `assess_submission_streaming` and
+	returns only the final assessment, so the two share one implementation.
+
+	Args:
+		sections:   The included sections to assess, in display order.
+		grader:     The AI grader to use for sections that clear the gate.
+		max_graded: Hard cap on AI-graded sections this run (cost guardrail).
+
+	Returns:
+		The whole-submission assessment.
+	"""
+	final: SubmissionAssessment | None = None
+	for event in assess_submission_streaming(sections, grader, max_graded=max_graded):
+		if event.kind == "finished":
+			final = event.assessment
+	# The generator always ends with a 'finished' event, so final is set.
+	assert final is not None
+	return final

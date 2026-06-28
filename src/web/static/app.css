@@ -772,8 +772,9 @@ textarea.answer:focus {
 	padding: 8px 12px;
 	margin-bottom: 12px;
 }
-textarea.qa-answer-edit {
-	min-height: 96px;
+textarea.answer.qa-answer-edit {
+	min-height: 288px;
+	height: 288px;
 	font-size: 12px;
 }
 .qa-stale-note {
