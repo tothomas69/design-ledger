@@ -16,6 +16,7 @@ dependencies = [
     "uvicorn[standard]",
     "jinja2",
     "python-multipart",
+    "anthropic",
 ]
 
 [tool.ruff]

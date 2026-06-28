@@ -225,6 +225,67 @@ def test_content_edit_unknown_code_redirects(client):
 	assert response.status_code == 303
 
 
+def test_content_edit_rubric(client):
+	"""The rubric can be edited through the content edit form."""
+	edit_page = client.get("/content/A1/edit")
+	assert edit_page.status_code == 200
+	assert "Rubric" in edit_page.text
+
+	saved = client.post(
+		"/content/A1/edit",
+		data={
+			"purpose": "",
+			"example": "",
+			"rubric": "first custom point\nsecond custom point",
+		},
+		follow_redirects=False,
+	)
+	assert saved.status_code == 303
+
+	# The edited rubric shows the custom points when the form is reopened.
+	reopened = client.get("/content/A1/edit")
+	assert "first custom point" in reopened.text
+
+
+def test_run_qa_stores_and_displays_result(client, monkeypatch):
+	"""Running QA grades answered sections and stores a displayable result.
+
+	The real ClaudeGrader needs an API key and network; swap in the FakeGrader
+	so the route logic, persistence, and display are exercised offline.
+	"""
+	from src.core import qa
+
+	monkeypatch.setattr(qa, "ClaudeGrader", qa.FakeGrader)
+
+	submission_id = _create_submission(client, name="QA Target")
+	# Give one section a substantive answer so it clears the rules gate.
+	client.post(
+		f"/intake/{submission_id}/answer/A1",
+		data={
+			"answer_text": (
+				"This feature integrates an ML scoring layer that ranks alerts by "
+				"severity, running locally to preserve data sovereignty."
+			)
+		},
+	)
+
+	run = client.post(f"/admin/{submission_id}/qa", follow_redirects=False)
+	assert run.status_code == 303
+
+	detail = client.get(f"/admin/{submission_id}")
+	assert detail.status_code == 200
+	assert "Quality assessment" in detail.text
+
+
+def test_run_qa_unknown_submission_redirects(client):
+	"""Running QA on an unknown submission redirects to the admin list."""
+	response = client.post(
+		"/admin/00000000-0000-0000-0000-000000000000/qa",
+		follow_redirects=False,
+	)
+	assert response.status_code == 303
+
+
 def test_profile_create(client):
 	"""Creating a profile redirects back and the profile then lists."""
 	response = client.post(

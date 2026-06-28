@@ -6,17 +6,45 @@ block subtitle %}Editing guidance for {{ code }} &middot; {{ name }}{% endblock 
 	<a href="/profiles?tab=content" class="btn">&larr; All sections</a>
 </div>
 
-<div class="meta-block">
-	<div class="meta-block-title">{{ code }} &middot; {{ name }} ({{ group_title }})</div>
+<div class="meta-block" style="border-top: 4px solid {{ accent }}">
+	<div class="meta-block-title" style="display: flex; align-items: center; gap: 10px">
+		<span
+			style='
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				width: 26px;
+				height: 26px;
+				border-radius: 6px;
+				background: {{ accent }};
+				color: white;
+				font-family: "IBM Plex Mono", monospace;
+				font-size: 12px;
+				font-weight: 600;
+				letter-spacing: 0;
+			'
+			>{{ code }}</span
+		>
+		<span style="color: {{ accent }}">{{ name }} &middot; {{ group_title }}</span>
+	</div>
 
 	<form method="post" action="/content/{{ code }}/edit">
 		<div class="field" style="margin-bottom: 18px">
-			<label>
-				Purpose {% if purpose_is_default %}<span style="color: var(--gray-400)"
+			<label style="color: #1e40af">
+				Purpose {% if purpose_is_default %}<span style="color: #93b4f0"
 					>&middot; showing default</span
 				>{% else %}<span style="color: #854d0e">&middot; edited</span>{% endif %}
 			</label>
-			<textarea name="purpose" class="answer" style="min-height: 100px">
+			<textarea
+				name="purpose"
+				class="answer"
+				style="
+					min-height: 100px;
+					background: #eff6ff;
+					border-color: #bfdbfe;
+					color: #1e40af;
+				"
+			>
 {{ purpose }}</textarea
 			>
 			<div style="font-size: 11px; color: var(--gray-400); margin-top: 4px">
@@ -25,16 +53,49 @@ block subtitle %}Editing guidance for {{ code }} &middot; {{ name }}{% endblock 
 		</div>
 
 		<div class="field" style="margin-bottom: 18px">
-			<label>
-				Example {% if example_is_default %}<span style="color: var(--gray-400)"
+			<label style="color: #0d766e">
+				Example {% if example_is_default %}<span style="color: #5ec2ad"
 					>&middot; showing default</span
 				>{% else %}<span style="color: #854d0e">&middot; edited</span>{% endif %}
 			</label>
-			<textarea name="example" class="answer" style="min-height: 140px">
+			<textarea
+				name="example"
+				class="answer"
+				style="
+					min-height: 140px;
+					background: #f0fdf9;
+					border-color: #5eead4;
+					color: #134e4a;
+				"
+			>
 {{ example }}</textarea
 			>
 			<div style="font-size: 11px; color: var(--gray-400); margin-top: 4px">
 				Clear the box and save to reset this field to its default.
+			</div>
+		</div>
+
+		<div class="field" style="margin-bottom: 18px">
+			<label style="color: {{ accent }}">
+				Rubric &mdash; one checklist point per line {% if rubric_is_default %}<span
+					style="color: var(--gray-400)"
+					>&middot; showing default</span
+				>{% else %}<span style="color: #854d0e">&middot; edited</span>{% endif %}
+			</label>
+			<textarea
+				name="rubric"
+				class="answer"
+				style="
+					min-height: 120px;
+					font-family: &quot;IBM Plex Mono&quot;, monospace;
+					font-size: 12px;
+				"
+			>
+{{ rubric_text }}</textarea
+			>
+			<div style="font-size: 11px; color: var(--gray-400); margin-top: 4px">
+				The QA engine grades each answer against these points. One point per line. Clear the
+				box and save to reset to the default rubric.
 			</div>
 		</div>
 
@@ -45,7 +106,7 @@ block subtitle %}Editing guidance for {{ code }} &middot; {{ name }}{% endblock 
 <div class="meta-block">
 	<div class="meta-block-title">Reset to default</div>
 	<div style="font-size: 13px; color: var(--gray-500); margin-bottom: 12px">
-		Discard all edits for this section and restore the built-in purpose and example.
+		Discard all edits for this section and restore the built-in purpose, example, and rubric.
 	</div>
 	<form method="post" action="/content/{{ code }}/reset">
 		<button type="submit" class="btn">Reset {{ code }} to defaults</button>

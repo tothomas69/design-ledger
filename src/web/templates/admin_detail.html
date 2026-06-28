@@ -4,6 +4,11 @@
 <div style="margin-bottom: 20px; display: flex; gap: 8px">
 	<a href="/admin" class="btn">&larr; All submissions</a>
 	<a href="/intake/{{ submission.id }}" class="btn">Edit answers</a>
+	<form method="post" action="/admin/{{ submission.id }}/qa" style="display: inline">
+		<button type="submit" class="btn btn-primary">
+			{% if qa %}Re-run QA{% else %}Run QA{% endif %}
+		</button>
+	</form>
 	{% if submission.status.value != 'archived' %}
 	<form method="post" action="/admin/{{ submission.id }}/archive" style="display: inline">
 		<button type="submit" class="btn">Archive</button>
@@ -11,7 +16,57 @@
 	{% endif %}
 </div>
 
-{% for group in groups %}
+{% if qa %}
+<div class="qa-block">
+	<div class="meta-block-title">Quality assessment</div>
+	<div class="qa-rollup">
+		{% if qa.overall_score is not none %}
+		<span
+			class="qa-score {% if qa.overall_score >= 80 %}qa-score-high{% elif qa.overall_score >= 60 %}qa-score-mid{% else %}qa-score-low{% endif %}"
+			>{{ qa.overall_score }}</span
+		>
+		{% else %}
+		<span class="qa-score qa-score-none">N/A</span>
+		{% endif %}
+		<div class="qa-meta">
+			<div><strong>{{ qa.graded_section_count }}</strong> section(s) graded by AI.</div>
+			<div>Last run {{ qa.graded_at }}.</div>
+		</div>
+	</div>
+
+	{% for section in qa.sections %}
+	<div class="qa-section">
+		<div class="qa-section-head">
+			<span class="qa-section-code">{{ section.code }}</span>
+			<span class="qa-section-name">{{ section.name }}</span>
+			{% if section.graded and section.score is not none %}
+			<span
+				class="qa-section-score"
+				style="color: {% if section.score >= 80 %}#059669{% elif section.score >= 60 %}#d97706{% else %}#dc2626{% endif %}"
+				>{{ section.score }}</span
+			>
+			{% else %}
+			<span class="qa-section-score" style="color: var(--gray-400)">not graded</span>
+			{% endif %}
+		</div>
+
+		{% if section.rules_findings %}
+		<div class="qa-finding-label">Rules checks</div>
+		{% for finding in section.rules_findings %}
+		<div class="qa-finding rule">{{ finding }}</div>
+		{% endfor %} {% endif %} {% if section.rubric_findings %}
+		<div class="qa-finding-label">Rubric assessment</div>
+		{% for finding in section.rubric_findings %}
+		<div class="qa-finding">{{ finding }}</div>
+		{% endfor %} {% endif %} {% if section.suggestions %}
+		<div class="qa-finding-label">Suggestions</div>
+		{% for suggestion in section.suggestions %}
+		<div class="qa-finding">{{ suggestion }}</div>
+		{% endfor %} {% endif %}
+	</div>
+	{% endfor %}
+</div>
+{% endif %} {% for group in groups %}
 <div class="section-group">
 	<div class="group-header">
 		<span class="group-title">{{ group.letter }} &middot; {{ group.title }}</span>

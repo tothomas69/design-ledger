@@ -22,6 +22,15 @@ report can be viewed and exported.
 - Success looks like: a consistent, queryable record of design decisions where
   gaps in reasoning are surfaced before a request reaches review.
 
+## Implementation status (as of Stage 6)
+
+Built: guided intake with grouped sections, metadata, governance flags,
+profiles (create + edit), editable section content (purpose/example/rubric) on
+the Settings page, and the two-tier QA engine (rules pass + Claude-Sonnet grade)
+run from the admin detail page with the most-recent result stored and displayed.
+
+Not yet built: the styled report render + PDF export path.
+
 ## Goals
 
 - Capture architecture feature requests through a guided, grouped form backed

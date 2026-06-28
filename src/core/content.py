@@ -32,15 +32,19 @@ class ResolvedContent:
 		code:               The section code.
 		purpose:            Resolved purpose (override if set, else default).
 		example:            Resolved example (override if set, else default).
+		rubric:             Resolved rubric tuple (override if set, else default).
 		purpose_is_default: True when purpose is the code default (not overridden).
 		example_is_default: True when example is the code default (not overridden).
+		rubric_is_default:  True when rubric is the code default (not overridden).
 	"""
 
 	code: str
 	purpose: str
 	example: str
+	rubric: tuple[str, ...]
 	purpose_is_default: bool
 	example_is_default: bool
+	rubric_is_default: bool
 
 
 def _override_for(session: Session, code: str) -> SectionContentOverride | None:
@@ -63,16 +67,23 @@ def resolve_content(session: Session, code: str) -> ResolvedContent:
 	"""
 	section = schema.get_section(code)
 	override = _override_for(session, code)
+	return _resolve_one(section, override)
 
+
+def _resolve_one(section, override: SectionContentOverride | None) -> ResolvedContent:
+	"""Resolve a single section against an optional override row."""
 	purpose_override = override.purpose if override else None
 	example_override = override.example if override else None
+	rubric_override = override.rubric if override else None
 
 	return ResolvedContent(
-		code=code,
+		code=section.code,
 		purpose=purpose_override if purpose_override is not None else section.purpose,
 		example=example_override if example_override is not None else section.example,
+		rubric=(tuple(rubric_override) if rubric_override is not None else section.rubric),
 		purpose_is_default=purpose_override is None,
 		example_is_default=example_override is None,
+		rubric_is_default=rubric_override is None,
 	)
 
 
@@ -92,16 +103,7 @@ def resolve_all(session: Session) -> dict[str, ResolvedContent]:
 
 	resolved: dict[str, ResolvedContent] = {}
 	for section in schema.SECTIONS:
-		override = overrides.get(section.code)
-		purpose_override = override.purpose if override else None
-		example_override = override.example if override else None
-		resolved[section.code] = ResolvedContent(
-			code=section.code,
-			purpose=purpose_override if purpose_override is not None else section.purpose,
-			example=example_override if example_override is not None else section.example,
-			purpose_is_default=purpose_override is None,
-			example_is_default=example_override is None,
-		)
+		resolved[section.code] = _resolve_one(section, overrides.get(section.code))
 	return resolved
 
 
@@ -120,22 +122,23 @@ def set_override(
 	*,
 	purpose: str | None = None,
 	example: str | None = None,
+	rubric: list[str] | None = None,
 ) -> SectionContentOverride:
-	"""Set purpose and/or example overrides for a section.
+	"""Set purpose, example, and/or rubric overrides for a section.
 
-	An empty string is treated as "reset this field to default" (the column is
-	set back to NULL), so the editor cannot accidentally store a blank override
-	that would hide the default. Passing None for a field leaves that field's
-	current override state unchanged.
+	For purpose and example, an empty string resets that field to default (the
+	column is set back to NULL). For rubric, an empty list resets it to default.
+	Passing None for a field leaves that field's current override unchanged.
 
 	Args:
 		session: The active session. The caller commits.
 		code:    A valid section code.
-		purpose: New purpose override, "" to reset to default, or None to leave as-is.
-		example: New example override, "" to reset to default, or None to leave as-is.
+		purpose: New purpose, "" to reset, or None to leave as-is.
+		example: New example, "" to reset, or None to leave as-is.
+		rubric:  New rubric points, [] to reset, or None to leave as-is.
 
 	Returns:
-		The override row.
+		The override row (or the deleted row object when fully reset).
 
 	Raises:
 		KeyError: If the code is not a known section.
@@ -147,8 +150,11 @@ def set_override(
 		override.purpose = purpose.strip() or None
 	if example is not None:
 		override.example = example.strip() or None
+	if rubric is not None:
+		cleaned = [line.strip() for line in rubric if line.strip()]
+		override.rubric = cleaned or None
 
-	# If both fields ended up back at default, drop the row entirely so an
+	# If every field ended up back at default, drop the row entirely so an
 	# unedited section leaves no trace.
 	if override.purpose is None and override.example is None and override.rubric is None:
 		session.delete(override)

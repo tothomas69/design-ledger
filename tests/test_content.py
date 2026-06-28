@@ -98,3 +98,46 @@ def test_reset_section_unknown_code_raises(db_session):
 	"""Resetting an unknown section code raises KeyError."""
 	with pytest.raises(KeyError):
 		content.reset_section(db_session, "ZZ9")
+
+
+def test_rubric_resolves_to_default(db_session):
+	"""With no override, the resolved rubric equals the schema default."""
+	section = schema.SECTIONS[0]
+	resolved = content.resolve_content(db_session, section.code)
+	assert resolved.rubric == section.rubric
+	assert resolved.rubric_is_default
+
+
+def test_rubric_override_supersedes_default(db_session):
+	"""A rubric override replaces the default rubric."""
+	section = schema.SECTIONS[0]
+	content.set_override(db_session, section.code, rubric=["only point"])
+	db_session.commit()
+
+	resolved = content.resolve_content(db_session, section.code)
+	assert resolved.rubric == ("only point",)
+	assert not resolved.rubric_is_default
+
+
+def test_empty_rubric_list_resets_to_default(db_session):
+	"""An empty rubric list clears the override back to the default."""
+	section = schema.SECTIONS[0]
+	content.set_override(db_session, section.code, rubric=["temp point"])
+	db_session.commit()
+
+	content.set_override(db_session, section.code, rubric=[])
+	db_session.commit()
+
+	resolved = content.resolve_content(db_session, section.code)
+	assert resolved.rubric == section.rubric
+	assert resolved.rubric_is_default
+
+
+def test_rubric_override_strips_blank_lines(db_session):
+	"""Blank lines in the rubric input are dropped."""
+	section = schema.SECTIONS[0]
+	content.set_override(db_session, section.code, rubric=["one", "  ", "two", ""])
+	db_session.commit()
+
+	resolved = content.resolve_content(db_session, section.code)
+	assert resolved.rubric == ("one", "two")

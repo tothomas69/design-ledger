@@ -25,6 +25,7 @@ from src.core.models import (
 	GovernanceFlag,
 	Priority,
 	Profile,
+	QAResult,
 	SectionAnswer,
 	Submission,
 	SubmissionStatus,
@@ -510,3 +511,55 @@ def update_profile(
 	profile.included_section_codes = list(included_section_codes)
 	session.flush()
 	return profile
+
+
+def save_qa_result(
+	session: Session,
+	submission_id: uuid.UUID,
+	assessment,
+) -> QAResult:
+	"""Store (or replace) the most recent QA result for a submission.
+
+	One QA result row exists per submission. Running QA again overwrites the
+	prior result in place rather than accumulating history, matching the
+	"store most recent" decision. The per-section detail is serialised from the
+	assessment's SectionAssessment objects via their to_dict().
+
+	Args:
+		session:       The active session. The caller commits.
+		submission_id: The submission's UUID.
+		assessment:    A qa.SubmissionAssessment to persist.
+
+	Returns:
+		The saved (created or updated) QAResult row.
+	"""
+	result = session.scalars(
+		select(QAResult).where(QAResult.submission_id == submission_id)
+	).one_or_none()
+	if result is None:
+		result = QAResult(submission_id=submission_id)
+		session.add(result)
+
+	result.overall_score = assessment.overall_score
+	result.graded_section_count = assessment.graded_section_count
+	result.sections = [section.to_dict() for section in assessment.sections]
+	session.flush()
+	return result
+
+
+def get_qa_result(
+	session: Session,
+	submission_id: uuid.UUID,
+) -> QAResult | None:
+	"""Return the stored QA result for a submission, or None if never run.
+
+	Args:
+		session:       The active session.
+		submission_id: The submission's UUID.
+
+	Returns:
+		The QAResult, or None.
+	"""
+	return session.scalars(
+		select(QAResult).where(QAResult.submission_id == submission_id)
+	).one_or_none()

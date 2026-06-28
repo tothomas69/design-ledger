@@ -18,6 +18,19 @@ from src.web.deps import get_session, templates
 
 router = APIRouter()
 
+# Per-group accent colours, matching the intake form's group badges so the
+# content editor reads as the same grouping the form uses.
+GROUP_ACCENT: dict[schema.Group, str] = {
+	schema.Group.FEATURE_BUSINESS: "#0891b2",
+	schema.Group.TECHNICAL: "#7c3aed",
+	schema.Group.NON_FUNCTIONAL: "#059669",
+	schema.Group.DELIVERY: "#dc2626",
+	schema.Group.RESOURCE_COST: "#d97706",
+	schema.Group.RESOLUTION: "#64748b",
+	schema.Group.GOVERNANCE: "#0f2342",
+	schema.Group.AGENTIC: "#0d766e",
+}
+
 
 def _grouped_sections(included_codes: set[str] | None = None) -> list[dict]:
 	"""Build the grouped-section structure for the create/edit forms.
@@ -102,6 +115,7 @@ def profiles_home(
 			{
 				"letter": group.value,
 				"title": schema.GROUP_TITLES[group],
+				"accent": GROUP_ACCENT[group],
 				"sections": rows,
 			}
 		)
@@ -205,10 +219,13 @@ def content_edit(
 			"code": code,
 			"name": section.name,
 			"group_title": schema.GROUP_TITLES[section.group],
+			"accent": GROUP_ACCENT[section.group],
 			"purpose": guidance.purpose,
 			"example": guidance.example,
+			"rubric_text": "\n".join(guidance.rubric),
 			"purpose_is_default": guidance.purpose_is_default,
 			"example_is_default": guidance.example_is_default,
+			"rubric_is_default": guidance.rubric_is_default,
 			"default_purpose": section.purpose,
 			"default_example": section.example,
 		},
@@ -230,7 +247,10 @@ async def content_save(
 	form = await request.form()
 	purpose = str(form.get("purpose", ""))
 	example = str(form.get("example", ""))
-	content.set_override(session, code, purpose=purpose, example=example)
+	rubric_raw = str(form.get("rubric", ""))
+	# The rubric textarea is one point per line; split into a list (empty resets).
+	rubric = [line for line in rubric_raw.splitlines()]
+	content.set_override(session, code, purpose=purpose, example=example, rubric=rubric)
 	session.commit()
 	return RedirectResponse("/profiles?tab=content", status_code=303)
 

@@ -101,6 +101,10 @@ Three tables plus the declarative `Base` that Alembic targets.
   (purpose/example/rubric), keyed by `section_code`. Each field is nullable: a
   NULL field falls back to the code default in `schema.py`. Sparse — only edited
   sections have a row. Edits are global (one master value per section).
+- `QAResult` — the most recent quality-assessment for a submission. One row per
+  submission (submission_id unique); re-running QA replaces it. Stores the
+  roll-up `overall_score`, `graded_section_count`, and the per-section audit as
+  a JSON `sections` list (shape mirrors `qa.SectionAssessment`).
 - Enums: `SubmissionStatus` (draft, in_review, submitted, approved, archived),
   `Priority` (critical, high, medium, low), and `GovernanceFlag` (aigb,
   architecture_review_board, security_review, legal_compliance,
@@ -116,20 +120,39 @@ updates. Routes call `core.repository` and never touch the DB directly; the
 - `routes/intake.py` — create a submission; render the grouped editor; HTMX
   endpoints for save-answer, toggle-inclusion, status/priority/governance chips,
   and metadata save.
-- `routes/admin.py` — list submissions, detail view, archive.
-- `routes/profiles.py` — a tabbed page: 'Create a profile' (list/create/edit
-  profiles) and 'Edit purpose / example' (the global section-content editor).
-  Content routes live here too: `/content/{code}/edit` and `/content/{code}/reset`.
+- `routes/admin.py` — list submissions, detail view, archive, and **Run QA**
+  (`POST /admin/{id}/qa`): builds included+answered sections into QA inputs,
+  grades them through the engine, stores the result, redirects to the detail
+  view which renders the stored audit.
+- `routes/profiles.py` — the **Settings** page (nav label 'Settings', route
+  still `/profiles`): two chip-toggled panels, 'Create a profile'
+  (list/create/edit profiles) and 'Edit purpose / example' (the global
+  section-content editor, including rubric). Content routes live here too:
+  `/content/{code}/edit` and `/content/{code}/reset`.
 
 ### Content resolution (`src/core/content.py`)
 
-Section guidance (purpose/example) resolves as _override if present, else the
-`schema.py` default_. `resolve_content` / `resolve_all` return the merged view;
-`set_override` writes an edit (empty string resets a field to default);
-`reset_section` removes all overrides. The intake form and the content editor
-both read through this resolver, so an edit is reflected everywhere immediately.
-Rubric overrides are provisioned in the table but not yet editable in the UI
-(deferred to the QA-engine work).
+Section guidance (purpose/example/rubric) resolves as _override if present, else
+the `schema.py` default_. `resolve_content` / `resolve_all` return the merged
+view (including the resolved `rubric` tuple and `rubric_is_default`);
+`set_override` writes an edit (empty string resets purpose/example, empty list
+resets the rubric); `reset_section` removes all overrides. The intake form, the
+content editor, and the QA engine all read through this resolver, so an edit is
+reflected everywhere immediately.
+
+### QA engine (`src/core/qa.py`)
+
+Two-tier quality assessment, framework- and DB-agnostic (callers pass in
+resolved content + answers and persist the result). Tier 1 `rules_findings` is a
+cheap deterministic pass (empty/short/placeholder/thin checks) that also gates
+Tier 2 via `_passes_rules_gate`. Tier 2 is the AI grade behind an abstract
+`Grader`: `FakeGrader` (deterministic, for tests) and `ClaudeGrader` (Anthropic
+API, model `claude-sonnet-4-6`, `max_tokens` 700, key read from
+`ANTHROPIC_API_KEY`, `anthropic` imported lazily). `assess_submission` combines
+both tiers across a submission, caps AI grading at `MAX_GRADED_SECTIONS_PER_RUN`
+(cost guardrail), and rolls up the mean graded score. `_parse_grade_json`
+defensively parses the model's JSON (strips fences, clamps score, degrades
+gracefully).
 
 The editor renders each group as a collapsible `<details>` block, with a sticky
 bookmark bar that jumps to and expands a group. The Document Metadata block
@@ -150,12 +173,13 @@ Server-rendered HTML routes (not a JSON API):
 - `POST /intake/{id}/status/{value}` · `/priority/{value}` · `/govflag/{value}`
   — chip toggles (HTMX, re-render the meta block).
 - `POST /intake/{id}/metadata` — save submitted-by and version.
-- `GET /admin` · `GET /admin/{id}` · `POST /admin/{id}/archive`.
-- `GET /profiles` (optional `?tab=content`) · `POST /profiles/create` ·
+- `GET /admin` · `GET /admin/{id}` · `POST /admin/{id}/archive` ·
+  `POST /admin/{id}/qa` — run the two-tier QA and store the most recent result.
+- `GET /profiles` (nav 'Settings'; optional `?tab=content`) · `POST /profiles/create` ·
   `GET|POST /profiles/{id}/edit`. Editing a profile changes only submissions
   created after the edit; existing submissions are independent.
 - `GET|POST /content/{code}/edit` · `POST /content/{code}/reset` — edit or reset
-  a section's purpose/example. Global: affects the guidance everywhere.
+  a section's purpose/example/rubric. Global: affects the guidance everywhere.
 
 ## Architecture Decisions
 
@@ -189,6 +213,15 @@ Server-rendered HTML routes (not a JSON API):
   in-memory SQLite schema directly via `Base.metadata.create_all()` for speed
   and isolation, bypassing Alembic. The migrations themselves are validated
   against the real Postgres container, which is the coverage for that path.
+- **Two-tier QA gates AI spend.** A cheap, deterministic rules pass runs first
+  and gates the AI grade: blank, too-short, or placeholder answers are reported
+  but never sent to the model. The AI grader sits behind an abstract `Grader`
+  interface so the whole engine is testable with a `FakeGrader` (no key, no
+  network); `ClaudeGrader` imports `anthropic` lazily and reads the key from the
+  environment. A per-run section cap bounds worst-case spend.
+- **QA stores only the most recent result.** One `qa_results` row per
+  submission, replaced on re-run, rendered on the admin detail page without
+  re-grading. History/audit-trail is deliberately out of scope for now.
 - **Removing a persisted enum value needs a data migration.** Status and
   governance values are stored as strings. Deleting an enum member while a row
   still holds that value makes that row fail to load (`LookupError` on

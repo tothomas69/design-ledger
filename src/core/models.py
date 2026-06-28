@@ -245,3 +245,40 @@ class SectionAnswer(Base):
 	)
 
 	submission: Mapped[Submission] = relationship(back_populates="answers")
+
+
+class QAResult(Base):
+	"""The most recent quality-assessment result for a submission.
+
+	One row per submission (submission_id is unique): running QA again replaces
+	the previous result rather than accumulating history. The per-section detail
+	is stored as a JSON list so the whole audit can be loaded in one read and
+	rendered without re-grading.
+
+	The shape of each section entry in `sections` mirrors qa.SectionAssessment:
+		{
+			"code": "A1",
+			"name": "Feature Description",
+			"graded": true,                # False when the rules pass gated it
+			"score": 0-100 | null,        # null when not AI-graded
+			"rules_findings": [...],       # cheap checks that fired
+			"rubric_findings": [...],      # AI per-rubric-point notes
+			"suggestions": [...],          # AI improvement suggestions
+		}
+
+	overall_score is the mean of graded section scores (0-100), or null when
+	nothing was AI-graded.
+	"""
+
+	__tablename__ = "qa_results"
+
+	id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=_new_uuid)
+	submission_id: Mapped[uuid.UUID] = mapped_column(
+		Uuid, ForeignKey("submissions.id"), unique=True, nullable=False
+	)
+	overall_score: Mapped[int | None] = mapped_column(nullable=True)
+	graded_section_count: Mapped[int] = mapped_column(default=0, nullable=False)
+	sections: Mapped[list[dict]] = mapped_column(JSON, default=list, nullable=False)
+	graded_at: Mapped[datetime] = mapped_column(
+		DateTime(timezone=True), default=_utc_now, onupdate=_utc_now, nullable=False
+	)
