@@ -600,7 +600,7 @@ textarea.answer:focus {
 	display: flex;
 	align-items: center;
 	gap: 16px;
-	margin-bottom: 18px;
+	margin-bottom: 8px;
 }
 .qa-score {
 	display: inline-flex;
@@ -614,6 +614,20 @@ textarea.answer:focus {
 	font-weight: 700;
 	color: white;
 	flex-shrink: 0;
+}
+.qa-score-wrap {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+}
+.qa-score-caption {
+	font-size: 10px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--gray-400);
 }
 .qa-score-high {
 	background: #059669;
@@ -632,6 +646,39 @@ textarea.answer:focus {
 	font-size: 13px;
 	color: var(--gray-500);
 }
+.qa-explainer {
+	font-size: 12px;
+	color: var(--gray-500);
+	line-height: 1.55;
+	background: var(--gray-50);
+	border: 1px solid var(--gray-200);
+	border-radius: 8px;
+	padding: 12px 16px;
+	margin-bottom: 18px;
+}
+.qa-explainer strong {
+	color: var(--gray-700);
+}
+.qa-legend {
+	display: flex;
+	gap: 16px;
+	flex-wrap: wrap;
+	margin-top: 8px;
+}
+.qa-legend-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 11px;
+	color: var(--gray-500);
+}
+.qa-legend-dot {
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	flex-shrink: 0;
+}
+
 .qa-section {
 	border: 1px solid var(--gray-200);
 	border-radius: 8px;
@@ -642,7 +689,9 @@ textarea.answer:focus {
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	margin-bottom: 6px;
+	margin-bottom: 10px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid var(--gray-100);
 }
 .qa-section-code {
 	font-family: "IBM Plex Mono", monospace;
@@ -655,16 +704,92 @@ textarea.answer:focus {
 	color: var(--navy-mid);
 	flex: 1;
 }
+.qa-section-score-wrap {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 5px;
+}
+.qa-section-score-label {
+	font-size: 10px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: var(--gray-400);
+}
 .qa-section-score {
 	font-family: "Space Grotesk", sans-serif;
 	font-weight: 700;
-	font-size: 14px;
+	font-size: 16px;
 }
+.qa-section-score-out {
+	font-size: 11px;
+	color: var(--gray-400);
+	font-weight: 500;
+}
+
+/* Two-column layout: the reviewed answer on the left, the AI analysis on the
+   right, so each finding sits beside what it was judging. Collapses to a single
+   column on narrow screens. */
+.qa-cols {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 16px;
+}
+@media (max-width: 720px) {
+	.qa-cols {
+		grid-template-columns: 1fr;
+	}
+}
+.qa-col-label {
+	font-size: 10px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--gray-400);
+	margin-bottom: 6px;
+}
+.qa-answer-text {
+	font-size: 12px;
+	color: var(--gray-700);
+	line-height: 1.55;
+	white-space: pre-wrap;
+	background: var(--gray-50);
+	border-radius: 6px;
+	padding: 10px 12px;
+}
+.qa-answer-text.empty {
+	color: var(--gray-400);
+	font-style: italic;
+}
+
+.qa-question {
+	font-size: 12px;
+	color: #1e40af;
+	line-height: 1.5;
+	background: #eff6ff;
+	border-left: 3px solid #3b82f6;
+	border-radius: 0 6px 6px 0;
+	padding: 8px 12px;
+	margin-bottom: 12px;
+}
+textarea.qa-answer-edit {
+	min-height: 96px;
+	font-size: 12px;
+}
+.qa-stale-note {
+	font-size: 11px;
+	color: var(--gray-400);
+	font-style: italic;
+	margin-top: 4px;
+	line-height: 1.4;
+}
+
 .qa-finding {
 	font-size: 12px;
 	color: var(--gray-700);
 	padding: 2px 0 2px 14px;
 	position: relative;
+	line-height: 1.5;
 }
 .qa-finding::before {
 	content: "•";
@@ -681,7 +806,15 @@ textarea.answer:focus {
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
 	color: var(--gray-400);
-	margin: 8px 0 2px;
+	margin: 10px 0 2px;
+}
+.qa-finding-label:first-child {
+	margin-top: 0;
+}
+.qa-not-graded {
+	font-size: 12px;
+	color: var(--gray-400);
+	font-style: italic;
 }
 
 .chip-row {

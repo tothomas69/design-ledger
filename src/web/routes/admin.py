@@ -55,16 +55,36 @@ def _qa_context(session: Session, submission_id: uuid.UUID) -> dict | None:
 
 	Shapes the persisted JSON into a small dict the template renders directly:
 	the roll-up score, how many sections were graded, when it ran, and the
-	per-section audit rows.
+	per-section audit rows. Each audit row is joined to the answer text it
+	reviewed, so the template can render the AI analysis beside the answer.
 	"""
 	stored = repository.get_qa_result(session, submission_id)
 	if stored is None:
 		return None
+
+	# Map section code -> the answer text that was graded and the section's
+	# purpose (the question prompt), so the results view can show the question,
+	# the editable answer, and the AI's analysis side by side.
+	answers = repository.get_answers(session, submission_id)
+	resolved = content.resolve_all(session)
+	sections = []
+	for entry in stored.sections:
+		code = entry.get("code")
+		answer = answers.get(code)
+		guidance = resolved.get(code)
+		sections.append(
+			{
+				**entry,
+				"answer_text": answer.answer_text.strip() if answer else "",
+				"purpose": guidance.purpose if guidance else "",
+			}
+		)
+
 	return {
 		"overall_score": stored.overall_score,
 		"graded_section_count": stored.graded_section_count,
 		"graded_at": stored.graded_at.strftime("%Y-%m-%d %H:%M UTC"),
-		"sections": stored.sections,
+		"sections": sections,
 	}
 
 

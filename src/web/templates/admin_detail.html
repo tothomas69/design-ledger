@@ -19,15 +19,41 @@
 {% if qa %}
 <div class="qa-block">
 	<div class="meta-block-title">Quality assessment</div>
+
+	<div class="qa-explainer">
+		Each included, answered section was checked in two passes. A quick
+		<strong>rules check</strong> (no AI) flags empty, very short, or placeholder answers.
+		Sections that pass are then sent to the <strong>AI grader</strong>, which scores how well
+		the answer satisfies that section's rubric and notes what is missing. Scores run
+		<strong>0&ndash;100</strong>; the large circle is the overall score (the mean of all
+		AI-graded sections).
+		<div class="qa-legend">
+			<span class="qa-legend-item"
+				><span class="qa-legend-dot" style="background: #059669"></span> 80&ndash;100
+				strong</span
+			>
+			<span class="qa-legend-item"
+				><span class="qa-legend-dot" style="background: #d97706"></span> 60&ndash;79 needs
+				work</span
+			>
+			<span class="qa-legend-item"
+				><span class="qa-legend-dot" style="background: #dc2626"></span> below 60 weak</span
+			>
+		</div>
+	</div>
+
 	<div class="qa-rollup">
-		{% if qa.overall_score is not none %}
-		<span
-			class="qa-score {% if qa.overall_score >= 80 %}qa-score-high{% elif qa.overall_score >= 60 %}qa-score-mid{% else %}qa-score-low{% endif %}"
-			>{{ qa.overall_score }}</span
-		>
-		{% else %}
-		<span class="qa-score qa-score-none">N/A</span>
-		{% endif %}
+		<div class="qa-score-wrap">
+			{% if qa.overall_score is not none %}
+			<span
+				class="qa-score {% if qa.overall_score >= 80 %}qa-score-high{% elif qa.overall_score >= 60 %}qa-score-mid{% else %}qa-score-low{% endif %}"
+				>{{ qa.overall_score }}</span
+			>
+			{% else %}
+			<span class="qa-score qa-score-none">N/A</span>
+			{% endif %}
+			<span class="qa-score-caption">Overall / 100</span>
+		</div>
 		<div class="qa-meta">
 			<div><strong>{{ qa.graded_section_count }}</strong> section(s) graded by AI.</div>
 			<div>Last run {{ qa.graded_at }}.</div>
@@ -40,29 +66,67 @@
 			<span class="qa-section-code">{{ section.code }}</span>
 			<span class="qa-section-name">{{ section.name }}</span>
 			{% if section.graded and section.score is not none %}
-			<span
-				class="qa-section-score"
-				style="color: {% if section.score >= 80 %}#059669{% elif section.score >= 60 %}#d97706{% else %}#dc2626{% endif %}"
-				>{{ section.score }}</span
-			>
+			<span class="qa-section-score-wrap">
+				<span class="qa-section-score-label">Score</span>
+				<span
+					class="qa-section-score"
+					style="color: {% if section.score >= 80 %}#059669{% elif section.score >= 60 %}#d97706{% else %}#dc2626{% endif %}"
+					>{{ section.score }}</span
+				>
+				<span class="qa-section-score-out">/ 100</span>
+			</span>
 			{% else %}
-			<span class="qa-section-score" style="color: var(--gray-400)">not graded</span>
+			<span class="qa-section-score-label">not AI-graded</span>
 			{% endif %}
 		</div>
 
-		{% if section.rules_findings %}
-		<div class="qa-finding-label">Rules checks</div>
-		{% for finding in section.rules_findings %}
-		<div class="qa-finding rule">{{ finding }}</div>
-		{% endfor %} {% endif %} {% if section.rubric_findings %}
-		<div class="qa-finding-label">Rubric assessment</div>
-		{% for finding in section.rubric_findings %}
-		<div class="qa-finding">{{ finding }}</div>
-		{% endfor %} {% endif %} {% if section.suggestions %}
-		<div class="qa-finding-label">Suggestions</div>
-		{% for suggestion in section.suggestions %}
-		<div class="qa-finding">{{ suggestion }}</div>
-		{% endfor %} {% endif %}
+		{% if section.purpose %}
+		<div class="qa-question">{{ section.purpose }}</div>
+		{% endif %}
+
+		<div class="qa-cols">
+			<div>
+				<div class="qa-col-label">Answer reviewed &mdash; editable</div>
+				<textarea
+					class="answer qa-answer-edit"
+					name="answer_text"
+					hx-post="/intake/{{ submission.id }}/answer/{{ section.code }}"
+					hx-trigger="change"
+					hx-target="next .qa-save-hint"
+					hx-swap="innerHTML"
+				>
+{{ section.answer_text }}</textarea
+				>
+				<div class="qa-save-hint save-hint"></div>
+				<div class="qa-stale-note">
+					Editing the answer does not re-score it. Re-run QA to update the score and
+					analysis.
+				</div>
+			</div>
+
+			<div>
+				<div class="qa-col-label">AI analysis</div>
+
+				{% if section.rules_findings %}
+				<div class="qa-finding-label">Rules checks</div>
+				{% for finding in section.rules_findings %}
+				<div class="qa-finding rule">{{ finding }}</div>
+				{% endfor %} {% endif %} {% if section.rubric_findings %}
+				<div class="qa-finding-label">Rubric assessment</div>
+				{% for finding in section.rubric_findings %}
+				<div class="qa-finding">{{ finding }}</div>
+				{% endfor %} {% endif %} {% if section.suggestions %}
+				<div class="qa-finding-label">Suggestions</div>
+				{% for suggestion in section.suggestions %}
+				<div class="qa-finding">{{ suggestion }}</div>
+				{% endfor %} {% endif %} {% if not section.rubric_findings and not
+				section.suggestions and not section.graded %}
+				<div class="qa-not-graded">
+					Skipped the AI grade (did not pass the rules check above).
+				</div>
+				{% endif %}
+			</div>
+		</div>
 	</div>
 	{% endfor %}
 </div>
