@@ -10,20 +10,6 @@
 			{% if qa %}Re-run QA{% else %}Run QA{% endif %}
 		</button>
 	</form>
-	{% if submission.status.value != 'archived' %}
-	<form method="post" action="/admin/{{ submission.id }}/archive" style="display: inline">
-		<button type="submit" class="btn">Archive</button>
-	</form>
-	{% endif %}
-	<form method="post" action="/admin/{{ submission.id }}/delete" style="display: inline">
-		<button
-			type="submit"
-			class="btn btn-danger"
-			onclick="return confirm('Permanently delete “{{ submission.feature_name }}”? This cannot be undone.')"
-		>
-			Delete
-		</button>
-	</form>
 </div>
 
 {% if qa %}

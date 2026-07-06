@@ -14,15 +14,31 @@ subtitle %}Review and manage saved submissions.{% endblock %} {% block content %
 
 	{% if rows %} {% for row in rows %}
 	<div class="submission-row">
-		<span class="name">{{ row.feature_name }}</span>
+		<div style="display: flex; flex-direction: column; gap: 2px; margin-right: auto">
+			<span class="name">{{ row.feature_name }}</span>
+			<span style="color: var(--gray-400); font-size: 12px">{{ row.submitted_by }}</span>
+		</div>
 		<span
 			class="status-pill chip-{{ row.status_value }}"
 			style="color: white; background: var(--chip-color)"
 			>{{ row.status_label }}</span
 		>
 		<span class="priority-pill">{{ row.priority_label }}</span>
-		<span style="color: var(--gray-400); font-size: 12px">{{ row.submitted_by }}</span>
 		<a href="/admin/{{ row.id }}" class="btn">Open</a>
+		{% if row.status_value != 'archived' %}
+		<form method="post" action="/admin/{{ row.id }}/archive" style="display: inline">
+			<button type="submit" class="btn">Archive</button>
+		</form>
+		{% endif %}
+		<form method="post" action="/admin/{{ row.id }}/delete" style="display: inline">
+			<button
+				type="submit"
+				class="btn btn-danger"
+				onclick="return confirm('Permanently delete &quot;{{ row.feature_name }}&quot;? This cannot be undone.')"
+			>
+				Delete
+			</button>
+		</form>
 	</div>
 	{% endfor %} {% else %}
 	<div class="empty-note">No submissions yet. Create one on the Intake page.</div>

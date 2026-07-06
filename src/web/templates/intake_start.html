@@ -21,7 +21,7 @@ content %}
 		</div>
 		<div class="field-row">
 			<div class="field">
-				<label>Profile</label>
+				<label>Design Questionnaire Template</label>
 				<select name="profile_id">
 					<option value="">(none &mdash; required sections only)</option>
 					{% for profile in profiles %}
@@ -41,8 +41,21 @@ content %}
 	{% if submissions %} {% for submission in submissions %}
 	<div class="submission-row">
 		<span class="name">{{ submission.feature_name }}</span>
+		{% if submission.submitted_by %}
+		<span class="status-pill subtle">{{ submission.submitted_by }}</span>
+		{% endif %}
 		<span class="status-pill">{{ submission.status.value.replace('_', ' ').title() }}</span>
-		<a href="/intake/{{ submission.id }}" class="btn">Open</a>
+		{% if submission.priority %}
+		<span class="status-pill priority-{{ submission.priority.value }}"
+			>{{ submission.priority.value.title() }}</span
+		>
+		{% endif %}
+		<span class="status-pill subtle">v{{ submission.version }}</span>
+		<span class="status-pill subtle">{{ submission.created_at.strftime('%Y-%m-%d') }}</span>
+		{% for flag in submission.governance_flags %}
+		<span class="status-pill gov">{{ flag.replace('_', ' ').title() }}</span>
+		{% endfor %}
+		<a href="/intake/{{ submission.id }}" class="btn" style="margin-left: auto">Open</a>
 	</div>
 	{% endfor %} {% else %}
 	<div class="empty-note">No submissions yet. Create one above.</div>

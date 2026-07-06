@@ -511,7 +511,6 @@ textarea.answer:focus {
 	margin-bottom: 8px;
 }
 .submission-row .name {
-	flex: 1 0 auto;
 	font-weight: 600;
 	color: var(--navy-mid);
 }
