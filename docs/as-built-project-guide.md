@@ -60,7 +60,7 @@ Key types and functions:
 - `Requirement` — enum: REQUIRED, CONDITIONAL, OPTIONAL.
 - `Section` — frozen pydantic model for one question. Validates that its code
   starts with its group's letter.
-- `SECTIONS` — ordered tuple of all sections (33 total).
+- `SECTIONS` — ordered tuple of all sections (35 total).
 - `SECTIONS_BY_CODE` — O(1) lookup index.
 - `get_section(code)` — fetch one definition, raises KeyError if unknown.
 - `sections_in_group(group)` — sections for a group, in order.
@@ -120,10 +120,11 @@ updates. Routes call `core.repository` and never touch the DB directly; the
 - `routes/intake.py` — create a submission; render the grouped editor; HTMX
   endpoints for save-answer, toggle-inclusion, status/priority/governance chips,
   and metadata save.
-- `routes/admin.py` — list submissions, detail view, archive, and **Run QA**
-  (`POST /admin/{id}/qa`): builds included+answered sections into QA inputs,
-  grades them through the engine, stores the result, redirects to the detail
-  view which renders the stored audit.
+- `routes/admin.py` — list submissions, detail view, archive, **delete** (with
+  browser-confirm guard in the template; removes submission + answers + QA
+  result), and **Run QA** (`POST /admin/{id}/qa`): builds included+answered
+  sections into QA inputs, grades them through the engine, stores the result,
+  redirects to the detail view which renders the stored audit.
 - `routes/profiles.py` — the **Settings** page (nav label 'Settings', route
   still `/profiles`): two chip-toggled panels, 'Create a profile'
   (list/create/edit profiles) and 'Edit purpose / example' (the global
@@ -174,6 +175,8 @@ Server-rendered HTML routes (not a JSON API):
   — chip toggles (HTMX, re-render the meta block).
 - `POST /intake/{id}/metadata` — save submitted-by and version.
 - `GET /admin` · `GET /admin/{id}` · `POST /admin/{id}/archive` ·
+  `POST /admin/{id}/delete` — permanently removes the submission, its answers,
+  and its QA result; redirects to the list. ·
   `POST /admin/{id}/qa` — run the two-tier QA and store the most recent result.
 - `GET /profiles` (nav 'Settings'; optional `?tab=content`) · `POST /profiles/create` ·
   `GET|POST /profiles/{id}/edit`. Editing a profile changes only submissions

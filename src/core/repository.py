@@ -513,6 +513,33 @@ def update_profile(
 	return profile
 
 
+def delete_submission(session: Session, submission_id: uuid.UUID) -> None:
+	"""Permanently delete a submission and all its associated data.
+
+	Deletes the QA result first (no SQLAlchemy cascade from Submission to
+	QAResult), then the submission itself (which cascades to section answers).
+	This action is irreversible.
+
+	Args:
+		session:       The active session. The caller commits.
+		submission_id: The submission's UUID.
+
+	Raises:
+		KeyError: If the submission does not exist.
+	"""
+	submission = session.get(Submission, submission_id)
+	if submission is None:
+		raise KeyError(f"No submission with id {submission_id}")
+
+	qa_result = get_qa_result(session, submission_id)
+	if qa_result is not None:
+		session.delete(qa_result)
+		session.flush()
+
+	session.delete(submission)
+	session.flush()
+
+
 def save_qa_result(
 	session: Session,
 	submission_id: uuid.UUID,

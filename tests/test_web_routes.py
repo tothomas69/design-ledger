@@ -165,6 +165,28 @@ def test_admin_detail_and_archive(client):
 	assert archive.status_code == 303
 
 
+def test_admin_delete_removes_submission(client):
+	"""POSTing to /admin/{id}/delete removes the submission and redirects to the list."""
+	submission_id = _create_submission(client, name="Delete Me")
+
+	response = client.post(f"/admin/{submission_id}/delete", follow_redirects=False)
+	assert response.status_code == 303
+	assert response.headers["location"] == "/admin"
+
+	# Confirm it is gone from the list page.
+	list_page = client.get("/admin")
+	assert "Delete Me" not in list_page.text
+
+
+def test_admin_delete_unknown_redirects(client):
+	"""POSTing delete for an unknown id still redirects cleanly (no 500)."""
+	response = client.post(
+		"/admin/00000000-0000-0000-0000-000000000000/delete",
+		follow_redirects=False,
+	)
+	assert response.status_code == 303
+
+
 def test_admin_detail_unknown_redirects(client):
 	"""Admin detail for an unknown submission redirects."""
 	response = client.get(

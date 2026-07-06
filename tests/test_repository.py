@@ -246,6 +246,60 @@ def test_update_profile_raises_for_missing_profile(db_session):
 		repository.update_profile(db_session, uuid.uuid4(), "P", included_section_codes=["A1"])
 
 
+def test_delete_submission_removes_submission_and_answers(db_session):
+	"""Deleting a submission removes it and all its answer rows."""
+	submission = repository.create_submission(db_session, "To Delete")
+	submission_id = submission.id
+	db_session.commit()
+
+	assert repository.get_submission(db_session, submission_id) is not None
+	assert len(repository.get_answers(db_session, submission_id)) > 0
+
+	repository.delete_submission(db_session, submission_id)
+	db_session.commit()
+
+	assert repository.get_submission(db_session, submission_id) is None
+	assert len(repository.get_answers(db_session, submission_id)) == 0
+
+
+def test_delete_submission_removes_qa_result(db_session):
+	"""Deleting a submission that has a QA result removes the QA row too."""
+	from src.core.qa import FakeGrader, SectionInput, assess_submission
+
+	submission = repository.create_submission(db_session, "With QA")
+	submission_id = submission.id
+	db_session.commit()
+
+	inputs = [
+		SectionInput(
+			code="A1",
+			name="Feature Description",
+			purpose="Describe it",
+			rubric=("Covers the what",),
+			answer_text="A clear description of the feature.",
+		)
+	]
+	assessment = assess_submission(inputs, FakeGrader())
+	repository.save_qa_result(db_session, submission_id, assessment)
+	db_session.commit()
+
+	assert repository.get_qa_result(db_session, submission_id) is not None
+
+	repository.delete_submission(db_session, submission_id)
+	db_session.commit()
+
+	assert repository.get_submission(db_session, submission_id) is None
+	assert repository.get_qa_result(db_session, submission_id) is None
+
+
+def test_delete_submission_raises_for_missing(db_session):
+	"""delete_submission raises KeyError for an unknown submission id."""
+	import uuid
+
+	with pytest.raises(KeyError):
+		repository.delete_submission(db_session, uuid.uuid4())
+
+
 def test_set_answer_creates_row_when_missing(db_session):
 	"""set_answer recreates the answer row if it does not exist.
 

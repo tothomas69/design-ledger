@@ -244,6 +244,20 @@ def admin_run_qa(
 	return StreamingResponse(stream(), media_type="text/html")
 
 
+@router.post("/admin/{submission_id}/delete")
+def admin_delete(
+	submission_id: uuid.UUID,
+	session: Session = Depends(get_session),
+):
+	"""Permanently delete a submission and all its associated data."""
+	try:
+		repository.delete_submission(session, submission_id)
+		session.commit()
+	except KeyError:
+		pass
+	return RedirectResponse("/admin", status_code=303)
+
+
 @router.post("/admin/{submission_id}/archive")
 def admin_archive(
 	submission_id: uuid.UUID,

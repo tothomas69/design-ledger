@@ -489,11 +489,21 @@ textarea.answer:focus {
 	background: #0a7491;
 	color: white;
 }
+.btn-danger {
+	border-color: #dc2626;
+	color: #dc2626;
+}
+.btn-danger:hover {
+	background: #dc2626;
+	border-color: #dc2626;
+	color: white;
+}
 
 .submission-row {
 	display: flex;
 	align-items: center;
-	gap: 12px;
+	gap: 8px;
+	flex-wrap: wrap;
 	padding: 12px 18px;
 	background: white;
 	border: 1px solid var(--gray-200);
@@ -501,7 +511,7 @@ textarea.answer:focus {
 	margin-bottom: 8px;
 }
 .submission-row .name {
-	flex: 1;
+	flex: 1 0 auto;
 	font-weight: 600;
 	color: var(--navy-mid);
 }
@@ -511,6 +521,37 @@ textarea.answer:focus {
 	padding: 3px 10px;
 	border-radius: 10px;
 	font-weight: 600;
+	background: var(--gray-100);
+	color: var(--gray-500);
+	white-space: nowrap;
+}
+/* Subtle metadata chips (version, submitted-by, date) on the resume rows. */
+.status-pill.subtle {
+	background: var(--gray-50);
+	color: var(--gray-400);
+	font-weight: 500;
+	border: 1px solid var(--gray-200);
+}
+/* Governance flag chips. */
+.status-pill.gov {
+	background: #f1f5ff;
+	color: #3b3f8c;
+	border: 1px solid #c7d2fe;
+}
+/* Priority chips, colour-matched to the editor's priority chips. */
+.status-pill.priority-critical {
+	background: #fee2e2;
+	color: #991b1b;
+}
+.status-pill.priority-high {
+	background: #ffedd5;
+	color: #9a3412;
+}
+.status-pill.priority-medium {
+	background: #fef9c3;
+	color: #854d0e;
+}
+.status-pill.priority-low {
 	background: var(--gray-100);
 	color: var(--gray-500);
 }
